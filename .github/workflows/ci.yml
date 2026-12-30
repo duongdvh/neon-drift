@@ -24,6 +24,10 @@ jobs:
         run: pip install -r requirements.txt
       - name: Python API and score tests
         run: python -m unittest discover -s tests -p 'test_*.py' -v
+      - name: Validate container packaging
+        run: |
+          docker compose config --quiet
+          docker build --tag neon-drift:ci .
       - name: Install Playwright and Chromium
         run: |
           npm install --no-save playwright@1.58.2

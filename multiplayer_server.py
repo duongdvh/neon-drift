@@ -262,7 +262,7 @@ class GameHub:
         expected_origin = os.environ.get("PUBLIC_ORIGIN", "").rstrip("/") or f"{request.scheme}://{request.host}"
         if origin and origin.rstrip("/") != expected_origin:
             raise web.HTTPForbidden(text="Cross-origin WebSocket refused")
-        ws = web.WebSocketResponse(heartbeat=25, max_msg_size=2048, receive_timeout=90)
+        ws = web.WebSocketResponse(heartbeat=25, max_msg_size=2048, receive_timeout=600)
         await ws.prepare(request)
         room: Room | None = None
         player: Pilot | None = None
