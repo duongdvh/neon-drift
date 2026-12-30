@@ -1,4 +1,22 @@
+<p align="right"><a href="./README.md"><img src="https://img.shields.io/badge/VN-Ti%E1%BA%BFng%20Vi%E1%BB%87t-138c78?style=for-the-badge" alt="Tiếng Việt"></a> <a href="./README.en.md"><img src="https://img.shields.io/badge/EN-English-355d91?style=for-the-badge" alt="English"></a></p>
+
 # Neon Drift
+<p align="center"><strong>Game phi thuyền né thiên thạch, nhặt pha lê và ghi điểm.</strong></p>
+
+<p align="center">[GitHub](https://github.com/duongdvh/neon-drift)</p>
+
+<p align="center"><img src="docs/images/overview.svg" alt="Neon Drift — minh họa tính năng" width="880"></p>
+
+<p align="center"><sub>Hình minh họa chức năng, không phải ảnh chụp ứng dụng.</sub></p>
+
+| Điểm nổi bật | Mô tả |
+|---|---|
+| 01 | Hiệu ứng Canvas |
+| 02 | Điều khiển bàn phím, chuột và cảm ứng |
+| 03 | Python/SQLite leaderboard |
+
+---
+
 
 A polished browser arcade game: steer a starship through a neon asteroid field, collect crystals, build chains and survive as the void gets faster.
 
