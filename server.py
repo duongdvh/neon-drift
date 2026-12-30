@@ -29,6 +29,10 @@ ASSETS = {
     "/multiplayer.html": ("multiplayer.html", "text/html; charset=utf-8"),
     "/multiplayer.css": ("multiplayer.css", "text/css; charset=utf-8"),
     "/multiplayer.js": ("multiplayer.js", "text/javascript; charset=utf-8"),
+    "/campaign.html": ("campaign.html", "text/html; charset=utf-8"),
+    "/campaign.css": ("campaign.css", "text/css; charset=utf-8"),
+    "/campaign.js": ("campaign.js", "text/javascript; charset=utf-8"),
+    "/shooter-core.mjs": ("shooter-core.mjs", "text/javascript; charset=utf-8"),
 }
 SCORE_LOCK = threading.Lock()
 RECENT_SUBMISSIONS: dict[str, deque[float]] = defaultdict(deque)
