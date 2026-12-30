@@ -23,7 +23,7 @@ const PALETTE=["#73f8e5","#b49aff","#ffbb78","#ff77ba","#8fb9ff","#c3ff88","#fa8
 const HULLS=["swift","interceptor","guardian"];
 const ctx=ui.arena.getContext("2d");if(!ctx){ui.status.textContent="Trình duyệt không hỗ trợ Canvas 2D";return;}
 const state={socket:null,room:null,id:null,token:null,code:"",snapshot:null,latest:null,joining:false,manual:false,connected:false,mode:"coop",map:"nebula",
-  lastEventId:0,lastMatchId:"",latency:null,pingNonce:"",pingSentAt:0,
+  lastEventId:0,lastMatchId:"",latency:null,pingNonce:"",pingSentAt:0,visualX:new Map(),particles:[],lastRenderAt:0,
   input:-999,lastSend:0,keys:new Set(),touch:0,pointer:null,ownX:320,dashReady:0,drawAt:0,reconnectTimer:null,
   color:"#73f8e5",hull:"swift",lastBoardDraw:0,lastEventId:0,lastMatchId:"",latency:null,pingNonce:"",pingSentAt:0,stars:Array.from({length:95},()=>({x:Math.random()*640,y:Math.random()*640,r:Math.random()*1.5+.5,drift:Math.random()*10+4}))};
 const parseParam=new URLSearchParams(location.search);
@@ -145,15 +145,29 @@ function formatGameplayEvent(event){
  default:return ["Sự kiện trận đấu","good"];
  }
 }
+function sparkle(event,snap){
+ if(reduce||!["mission","rescue","powerup","damage","combo"].includes(event.kind))return;
+ const pilot=(snap.players||[]).find(p=>p.id===event.player);
+ const origin={x:pilot?.x??320,y:pilot?.y??310};
+ const colors={mission:"#7cffd5",rescue:"#91ffe1",powerup:"#ffc487",damage:"#ff8eaa",combo:"#b9a4ff"};
+ for(let i=0;i<(event.kind==="mission"?26:12);i++){
+  const angle=Math.random()*Math.PI*2,speed=35+Math.random()*120;
+  state.particles.push({x:origin.x,y:origin.y,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,
+   life:.35+Math.random()*.5,size:1+Math.random()*3,color:colors[event.kind]});
+ }
+ if(state.particles.length>160)state.particles.splice(0,state.particles.length-160);
+}
 function handleGameplayEvents(snap){
  if(state.lastMatchId!==snap.matchId){
   state.lastMatchId=snap.matchId;state.lastEventId=0;
+  state.visualX.clear();state.particles.length=0;
   $("combat-events").replaceChildren();
  }
  for(const event of snap.events||[]){
   if(!Number.isSafeInteger(event.id)||event.id<=state.lastEventId)continue;
   state.lastEventId=event.id;
   const [title,variant]=formatGameplayEvent(event);
+  sparkle(event,snap);
   if(event.player===state.id&&event.kind==="damage"&&preferences.motion){
     const flash=$("impact-flash");flash.classList.remove("flash");void flash.offsetWidth;flash.classList.add("flash");
   }
@@ -303,6 +317,7 @@ function resetLobby(){
  if(state.socket){state.socket.close(1000,"Left room");state.socket=null;}
  state.room=null;state.snapshot=null;state.latest=null;state.id=null;state.token=null;state.code="";
  state.lastEventId=0;state.lastMatchId="";state.latency=null;
+ state.visualX.clear();state.particles.length=0;
  $("objective-panel").classList.add("hidden");$("spectator-banner").classList.add("hidden");
  $("combat-events").replaceChildren();ui.dash.disabled=false;
  ui.joinControls.classList.remove("hidden");ui.roomControls.classList.add("hidden");
@@ -392,6 +407,7 @@ function resizeCanvas(){const rect=ui.arena.getBoundingClientRect(),dpr=Math.min
 if("ResizeObserver" in window)new ResizeObserver(resizeCanvas).observe(ui.field);else window.addEventListener("resize",resizeCanvas);
 resizeCanvas();
 function render(now){
+ const dt=Math.min(.05,(now-(state.lastRenderAt||now))/1000);state.lastRenderAt=now;
  const map=MAPS[state.room?.map]||MAPS.nebula;
  const grad=ctx.createLinearGradient(0,0,640,640);grad.addColorStop(0,map.color);grad.addColorStop(1,"#060a18");ctx.fillStyle=grad;ctx.fillRect(0,0,640,640);
  const halo=ctx.createRadialGradient(420,180,10,420,180,320);halo.addColorStop(0,map.accent+"4b");halo.addColorStop(1,"#00000000");ctx.fillStyle=halo;ctx.fillRect(0,0,640,640);
@@ -423,12 +439,23 @@ function render(now){
     }
     ctx.restore();
    }
-   for(const p of snap.players){ctx.save();ctx.translate(p.x,p.y);if(!p.connected||p.lives<=0)ctx.globalAlpha=.25;
+   for(const p of snap.players){
+    ctx.save();
+    const previous=state.visualX.get(p.id);
+    const renderedX=previous===undefined?p.x:previous+(p.x-previous)*Math.min(1,dt*18);
+    state.visualX.set(p.id,renderedX);
+    ctx.translate(renderedX,p.y);
+    if(!p.connected||p.lives<=0)ctx.globalAlpha=.25;
     if(p.shield||p.overdrive>0||p.magnet>0){
       ctx.strokeStyle=p.shield?"#ff91c8":p.overdrive>0?"#ffc16d":"#97bcff";ctx.lineWidth=2;
       ctx.beginPath();ctx.arc(0,0,p.magnet>0?32:25,0,2*Math.PI);ctx.stroke();
     }
     if(p.invulnerable)ctx.globalAlpha*=.7;
+    if(!reduce&&p.lives>0){
+     const alpha=ctx.globalAlpha;ctx.globalAlpha=alpha*.6;ctx.fillStyle=p.color;
+     ctx.beginPath();ctx.moveTo(-5,9);ctx.lineTo(0,27+Math.sin(now*.035+p.x)*5);ctx.lineTo(5,9);ctx.closePath();ctx.fill();
+     ctx.globalAlpha=alpha;
+    }
     ctx.fillStyle=p.color;ctx.shadowColor=p.color;ctx.shadowBlur=reduce?0:18;
     ctx.beginPath();
      if(p.hull==="guardian"){
@@ -444,6 +471,13 @@ function render(now){
     if(p.id===state.id){ctx.strokeStyle="#fff";ctx.lineWidth=1;ctx.strokeRect(-21,-26,42,51);}
     ctx.restore();}
  }
+ for(const particle of state.particles){
+   particle.x+=particle.vx*dt;particle.y+=particle.vy*dt;particle.life-=dt;
+   ctx.globalAlpha=Math.max(0,Math.min(1,particle.life*1.7));
+   ctx.fillStyle=particle.color;ctx.beginPath();ctx.arc(particle.x,particle.y,particle.size,0,Math.PI*2);ctx.fill();
+ }
+ ctx.globalAlpha=1;
+ state.particles=state.particles.filter(p=>p.life>0);
  requestAnimationFrame(render);
 }
 requestAnimationFrame(render);
