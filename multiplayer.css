@@ -122,3 +122,7 @@ a{color:var(--cyan)}.skip{position:fixed;z-index:99;top:-80px;left:8px;backgroun
 @media(max-width:680px){.nav-actions{gap:6px}.nav-utility{padding:7px;font-size:9px}.objective-heading{font-size:9px}.objective-heading>span:last-child{font-size:8px}.objective-panel{padding:9px}.combat-event{font-size:9px;padding:6px 8px}.spectator-banner{font-size:9px}.academy-section{margin-top:16px;padding:18px}.experience-dialog{padding:18px}.dialog-head h2{font-size:22px}}
 @media(max-width:420px){.nav-utility{font-size:8px}.nav-utility:nth-child(3){display:none}.nav-actions .network{font-size:8px}.academy-section h2{font-size:21px}.objective-heading b{display:block;margin-left:0}.combat-events{max-width:82%}}
 @media(prefers-reduced-motion:reduce){.combat-event,.impact-flash{animation:none!important}.objective-track>div{transition:none!important}}
+
+/* Let multiplayer utility buttons stack cleanly on phones. */
+@media(max-width:680px){.nav{flex-wrap:wrap}.nav-actions{width:100%;justify-content:space-between}.nav-utility{flex:1}}
+@media(max-width:420px){.nav-actions .nav-link{font-size:9px}.nav-utility{min-width:65px}}
