@@ -295,10 +295,15 @@ class Room:
     def finish(self):
         self.state = "results"
         ranking = sorted(self.players.values(), key=lambda p: (-p.lives, -p.score, p.name) if self.mode == "storm" else (-p.score, -p.lives, p.name))
+        # In co-op a win belongs to all connected survivors if the team lasts the full round.
+        # Other modes award first place by the mode-specific ranking.
+        winners = ([p.id for p in ranking if p.connected and p.lives > 0]
+                   if self.mode == "coop" and self.elapsed >= MODES["coop"]["duration"]
+                   else [ranking[0].id] if self.mode != "coop" and ranking else [])
         self.completed = {
             "type": "results", "mode": self.mode, "map": self.map_id, "matchId": self.match_id,
             "teamScore": sum(p.score for p in self.players.values()), "elapsed": round(self.elapsed, 2),
-            "winners": [p.id for p in ranking[:1]],
+            "winners": winners,
             "ranking": [{**self.player_public(p)} for p in ranking],
         }
 

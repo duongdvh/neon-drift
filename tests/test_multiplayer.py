@@ -56,6 +56,23 @@ class UnitArenaTests(unittest.TestCase):
         self.assertEqual(room.state, "lobby")
         self.assertFalse(any(p.ready for p in room.players.values()))
 
+    def test_coop_team_victory_requires_survival(self):
+        room = mp.Room("WIN234", "a", mode="coop")
+        a = mp.Pilot("a", "t1", "A", "#fff")
+        b = mp.Pilot("b", "t2", "B", "#fff")
+        room.players = {"a": a, "b": b}
+        room.start()
+        room.spawn_clock = -1000
+        room.elapsed = 119.99
+        room.advance(.05)
+        self.assertEqual(set(room.completed["winners"]), {"a", "b"})
+        room.reset_to_lobby()
+        room.start()
+        room.spawn_clock = -1000
+        a.lives = b.lives = 0
+        room.advance(.05)
+        self.assertEqual(room.completed["winners"], [])
+
     def test_powerups_combo_magnet_and_storm(self):
         room = mp.Room("CRY234", "host", map_id="canyon", mode="storm")
         pilot = mp.Pilot("host", "token", "Captain", "#73f8e5", hull="guardian")
