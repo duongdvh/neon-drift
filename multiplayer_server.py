@@ -13,7 +13,7 @@ import random
 import re
 import secrets
 import time
-from collections import Counter
+from collections import Counter, defaultdict, deque
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -29,6 +29,8 @@ MAPS = {
 MODES = {"coop": {"title": "Co-op Survival", "duration": 120}, "race": {"title": "Crystal Race", "duration": 90}}
 MAX_PLAYERS = 8
 MAX_ROOMS = 40
+SCORE_RATE: dict[str, deque[float]] = defaultdict(deque)
+SCORE_RATE_LOCK = asyncio.Lock()
 WIDTH, HEIGHT = 640, 640
 TICK = 1 / 20
 CODES = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
@@ -243,7 +245,8 @@ class GameHub:
 
     async def connection(self, request):
         origin = request.headers.get("Origin")
-        if origin and origin.rstrip("/") != f"{request.scheme}://{request.host}":
+        expected_origin = os.environ.get("PUBLIC_ORIGIN", "").rstrip("/") or f"{request.scheme}://{request.host}"
+        if origin and origin.rstrip("/") != expected_origin:
             raise web.HTTPForbidden(text="Cross-origin WebSocket refused")
         ws = web.WebSocketResponse(heartbeat=25, max_msg_size=2048, receive_timeout=90)
         await ws.prepare(request)
@@ -426,7 +429,8 @@ async def post_scores(request):
     if request.content_type != "application/json" or request.content_length and request.content_length > 2048:
         raise web.HTTPBadRequest(text="JSON required (max 2048 bytes)")
     origin = request.headers.get("Origin")
-    if origin and origin.rstrip("/") != f"{request.scheme}://{request.host}":
+    expected_origin = os.environ.get("PUBLIC_ORIGIN", "").rstrip("/") or f"{request.scheme}://{request.host}"
+    if origin and origin.rstrip("/") != expected_origin:
         raise web.HTTPForbidden(text="Invalid origin")
     try:
         data = await request.json()
@@ -437,6 +441,15 @@ async def post_scores(request):
             raise ValueError()
     except (ValueError, TypeError, AttributeError):
         raise web.HTTPBadRequest(text="Invalid score details")
+    ip = request.remote or "unknown"
+    async with SCORE_RATE_LOCK:
+        now = time.monotonic()
+        recent = SCORE_RATE[ip]
+        while recent and now - recent[0] > 60:
+            recent.popleft()
+        if len(recent) >= 6 or (recent and now - recent[-1] < 2):
+            raise web.HTTPTooManyRequests(text="Please wait before sending another score")
+        recent.append(now)
     def write():
         with connect_db() as db:
             db.execute("INSERT INTO scores(name,score,mode,duration) VALUES(?,?,?,?)", (name, score, mode, duration))
@@ -451,6 +464,10 @@ async def health(request):
 
 async def maps(request):
     return web.json_response({"maps": MAPS, "modes": MODES, "roomLimit": MAX_ROOMS, "playerLimit": MAX_PLAYERS})
+
+
+async def static_multiplayer_redirect(request):
+    raise web.HTTPFound("/multiplayer.html")
 
 
 async def static(request):
@@ -482,7 +499,7 @@ def make_app():
     app = web.Application(client_max_size=2048)
     app["hub"] = GameHub()
     app.router.add_get("/", static)
-    app.router.add_get("/multiplayer", lambda request: web.HTTPFound("/multiplayer.html"))
+    app.router.add_get("/multiplayer", static_multiplayer_redirect)
     app.router.add_get("/api/health", health)
     app.router.add_get("/api/maps", maps)
     app.router.add_get("/api/scores", get_scores)

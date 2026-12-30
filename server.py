@@ -26,6 +26,9 @@ ASSETS = {
     "/game.js": ("game.js", "text/javascript; charset=utf-8"),
     "/style.css": ("style.css", "text/css; charset=utf-8"),
     "/favicon.svg": ("favicon.svg", "image/svg+xml"),
+    "/multiplayer.html": ("multiplayer.html", "text/html; charset=utf-8"),
+    "/multiplayer.css": ("multiplayer.css", "text/css; charset=utf-8"),
+    "/multiplayer.js": ("multiplayer.js", "text/javascript; charset=utf-8"),
 }
 SCORE_LOCK = threading.Lock()
 RECENT_SUBMISSIONS: dict[str, deque[float]] = defaultdict(deque)
@@ -178,7 +181,7 @@ def main():
     with connect_db():
         pass
     server = ThreadingHTTPServer((host, port), Handler)
-    print(f"Neon Drift Arcade Edition ready at http://{host}:{server.server_port}", flush=True)
+    print(f"Neon Drift solo at http://{host}:{server.server_port}. For real multiplayer run: python multiplayer_server.py", flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
