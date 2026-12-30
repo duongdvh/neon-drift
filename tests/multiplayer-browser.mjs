@@ -14,6 +14,18 @@ try {
     await host.goto(base+"/multiplayer.html",{waitUntil:"domcontentloaded"});
     await guest.goto(base+"/multiplayer.html",{waitUntil:"domcontentloaded"});
     assert.equal(await host.locator(".map-card").count(),6);
+    await host.locator("#guide-button").click();
+    assert.equal(await host.locator("#guide-dialog").isVisible(),true);
+    await host.locator("#guide-done").click();
+    assert.equal(await host.locator("#guide-dialog").isVisible(),false);
+    await host.locator("#settings-button").click();
+    assert.equal(await host.locator("#settings-dialog").isVisible(),true);
+    await host.locator("#setting-notices").uncheck();
+    await host.locator("#setting-notices").check();
+    await host.locator("#setting-sound").check();
+    await host.locator("#settings-done").click();
+    assert.equal(await host.locator("#settings-dialog").isVisible(),false);
+    assert.equal(await host.evaluate(()=>JSON.parse(localStorage.getItem("neon-experience-v1")).sound),true);
     assert.equal(await host.locator(".ship-choice").count(),3);
     assert.equal(await host.locator(".color-choice").count(),8);
     assert.equal(await host.locator(".power-tag").count(),3);
@@ -34,7 +46,7 @@ try {
     await guest.locator("#join-room").click();
     await guest.waitForFunction(()=>document.querySelector("#room-controls").classList.contains("hidden")===false);
     await host.locator("#map-select").selectOption(size.width<400?"cyber":"canyon");
-    await host.locator("#mode-select").selectOption(size.width<400?"storm":"race");
+    await host.locator("#mode-select").selectOption(size.width>=800?"coop":size.width<400?"storm":"race");
     await host.locator(".player-item").nth(1).waitFor();
     assert.equal(await host.locator(".player-item").count(),2);
     await host.locator("#ready-button").click();
@@ -44,6 +56,13 @@ try {
     await host.waitForFunction(()=>document.querySelector("#game-status").textContent.includes("ĐANG BAY"),{timeout:8000});
     await guest.waitForFunction(()=>document.querySelector("#game-status").textContent.includes("ĐANG BAY"),{timeout:8000});
     await host.waitForTimeout(650);
+    await host.waitForFunction(()=>document.querySelector("#ping").textContent.includes("ms"));
+    assert.equal(await host.locator("#spectator-banner").isVisible(),false);
+    if(size.width>=800){
+      assert.equal(await host.locator("#objective-panel").isVisible(),true);
+      assert.match(await host.locator("#objective-text").textContent(),/\/\d+ tinh thể/);
+    }else assert.equal(await host.locator("#objective-panel").isVisible(),false);
+    assert.equal(await host.locator("#combat-events").count(),1);
     await host.waitForFunction(()=>document.querySelectorAll("#live-scores .live-score-row").length===2);
     assert.equal(await host.locator("#self-name").textContent(),"Captain");
     assert.equal(await host.locator("#live-scores .live-score-row").count(),2);
