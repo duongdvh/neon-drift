@@ -65,7 +65,7 @@ class GameServerTests(unittest.TestCase):
             {"name": "A", "score": True, "mode": "endless", "duration": 12000},
             {"name": "A", "score": -100, "mode": "sprint", "duration": 12000},
             {"name": "A", "score": 3, "mode": "sprint", "duration": 99000},
-            {"name": "A", "score": 4, "mode": "endless", "duration": 10},
+            {"name": "A", "score": 4, "mode": "endless", "duration": -10},
             {"name": "A", "score": 4, "mode": "endless", "duration": False},
         ]
         for value in bad:

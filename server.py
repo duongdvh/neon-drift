@@ -133,7 +133,7 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError("Invalid ranked mode")
             if isinstance(score, bool) or not isinstance(score, int) or not 1 <= score <= 2_000_000:
                 raise ValueError("Score must be a positive integer")
-            if isinstance(duration, bool) or not isinstance(duration, int) or not 5000 <= duration <= 3_600_000:
+            if isinstance(duration, bool) or not isinstance(duration, int) or not 0 <= duration <= 3_600_000:
                 raise ValueError("Invalid duration")
             if mode == "sprint" and duration > 91_000:
                 raise ValueError("Sprint duration exceeds 90 seconds")
