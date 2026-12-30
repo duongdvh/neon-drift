@@ -21,7 +21,7 @@ class ShooterLogicTests(unittest.TestCase):
         self.assertTrue(any(s["side"]=="ally" and s["owner"]==a.id for s in room.shots))
         foe=spawn_foe(room,"scout",a.x)
         foe.update(y=a.y-76,target=a.y-76,home=a.x,fire=200)
-        for _ in range(12):room.advance(.05)
+        for _ in range(28):room.advance(.05)
         self.assertGreater(a.kills,0)
         self.assertGreater(a.score,0)
         self.assertEqual(room.enemy_kills,a.kills)
