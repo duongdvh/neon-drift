@@ -181,8 +181,10 @@ class WebsocketIntegrationTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((await response.json())[0]["score"], 100)
         response = await self.client.post("/api/scores", json={"name": "Player", "score": 100, "mode": "endless", "duration": 12000})
         self.assertEqual(response.status, 429)
-        response = await self.client.ws_connect("/ws", headers={"Origin": "https://evil.example"}, timeout=2)
-        self.assertTrue(response.closed)
+        from aiohttp import WSServerHandshakeError
+        with self.assertRaises(WSServerHandshakeError) as result:
+            await self.client.ws_connect("/ws", headers={"Origin": "https://evil.example"}, timeout=2)
+        self.assertEqual(result.exception.status, 403)
 
 
 if __name__ == "__main__":
