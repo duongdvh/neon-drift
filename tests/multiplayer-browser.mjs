@@ -53,9 +53,20 @@ try {
     await guest.locator("#ready-button").click();
     await host.locator("#start-match").waitFor();
     await host.locator("#start-match").click();
+    assert.equal(await host.locator("#fire-button").isVisible(),true);
+    assert.equal(await host.locator("#nova-button").isVisible(),true);
+    assert.equal(await host.locator("#auto-shoot").isChecked(),true);
     await host.waitForFunction(()=>document.querySelector("#game-status").textContent.includes("ĐANG BAY"),{timeout:8000});
     await guest.waitForFunction(()=>document.querySelector("#game-status").textContent.includes("ĐANG BAY"),{timeout:8000});
     await host.waitForTimeout(650);
+    await host.waitForFunction(()=>document.querySelector("#self-weapon").textContent.includes("LV."));
+    assert.equal(await host.locator("#mp-boss-hud").count(),1);
+    await host.locator("#nova-button").click();
+    await host.waitForFunction(()=>document.querySelector("#nova-button").textContent.includes("×1"));
+    await host.locator("#auto-shoot").uncheck();
+    await host.locator("#fire-button").dispatchEvent("pointerdown",{pointerId:9});
+    await host.locator("#fire-button").dispatchEvent("pointerup",{pointerId:9});
+    await host.locator("#auto-shoot").check();
     await host.waitForFunction(()=>document.querySelector("#ping").textContent.includes("ms"));
     assert.equal(await host.locator("#spectator-banner").isVisible(),false);
     if(size.width>=800){
