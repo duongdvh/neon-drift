@@ -111,6 +111,59 @@ class UnitArenaTests(unittest.TestCase):
         self.assertEqual(room.completed["mode"], "storm")
         self.assertEqual(room.completed["ranking"][0]["bestStreak"], 2)
 
+    def test_coop_objective_bonus_once_and_event_limits(self):
+        room = mp.Room("OBJ234", "a", mode="coop")
+        leader = mp.Pilot("a", "token1", "Lead", "#73f8e5")
+        partner = mp.Pilot("b", "token2", "Wing", "#b49aff")
+        room.players = {"a": leader, "b": partner}
+        room.start()
+        self.assertEqual(room.mission_target, 10)
+        room.spawn_clock = -1000
+        for i in range(15):
+            room.entities = [{"id": i, "type": "crystal", "x": leader.x,
+                              "y": leader.y, "r": 13, "speed": 0}]
+            room.advance(.05)
+        self.assertTrue(room.mission_completed)
+        self.assertEqual(room.mission_crystals, 15)
+        self.assertEqual(leader.mission_bonus, 100)
+        self.assertEqual(partner.mission_bonus, 100)
+        self.assertEqual(sum(event["kind"] == "mission" for event in room.events), 1)
+        snapshot = room.snapshot()
+        self.assertTrue(snapshot["objective"]["completed"])
+        self.assertEqual(snapshot["objective"]["bonus"], 100)
+        self.assertNotIn("token1", str(snapshot))
+        for i in range(35):
+            room.emit("combo", leader, streak=i)
+        self.assertLessEqual(len(room.events), 20)
+        self.assertEqual(room.events[-1]["id"], room.event_sequence)
+        room.reset_to_lobby()
+        self.assertEqual(room.mission_crystals, 0)
+        self.assertFalse(room.events)
+
+    def test_beacon_spawns_and_revives_fallen_teammate(self):
+        room = mp.Room("REV234", "a", mode="coop")
+        rescuer = mp.Pilot("a", "token1", "Rescuer", "#73f8e5")
+        fallen = mp.Pilot("b", "token2", "Fallen", "#b49aff")
+        room.players = {"a": rescuer, "b": fallen}
+        room.start()
+        rescuer.direction = 0
+        fallen.lives = 0
+        room.elapsed = 8.1
+        room.spawn_clock = -1000
+        room.advance(.05)
+        beacon = next(e for e in room.entities if e["type"] == "revive")
+        self.assertAlmostEqual(beacon["x"], rescuer.x)
+        self.assertTrue(any(e["kind"] == "beacon" for e in room.events))
+        room.entities = [{"id": 123, "type": "revive", "x": rescuer.x,
+                          "y": rescuer.y, "r": 14, "speed": 0}]
+        room.advance(.05)
+        self.assertEqual(fallen.lives, 1)
+        self.assertGreater(fallen.invulnerable, 2)
+        self.assertEqual(rescuer.rescues, 1)
+        self.assertEqual(rescuer.score, 35)
+        self.assertTrue(any(e["kind"] == "rescue" for e in room.events))
+        self.assertEqual(room.snapshot()["players"][0]["rescues"], 1)
+
     def test_room_capacity_and_public_data(self):
         room = mp.Room("ABC234", "a")
         for i in range(8):
@@ -259,6 +312,18 @@ class WebsocketIntegrationTests(unittest.IsolatedAsyncioTestCase):
         await asyncio.sleep(.05)
         # Emotes are rate limited on the server; a second immediate call is ignored.
         self.assertEqual(self.hub.rooms[code].players[welcome["id"]].last_emote > 0, True)
+
+    async def test_server_ping_pong_is_not_client_controlled_score(self):
+        socket = await self.ws()
+        await socket.send_json({"action": "create", "name": "Pilot"})
+        await self.until(socket, "welcome")
+        await socket.send_json({"action": "ping", "nonce": "roundtrip-123"})
+        pong = await self.until(socket, "pong")
+        self.assertEqual(pong["nonce"], "roundtrip-123")
+        await socket.send_json({"action": "ping", "nonce": "x" * 100})
+        await socket.send_json({"action": "ping", "nonce": "safe"})
+        pong = await self.until(socket, "pong")
+        self.assertEqual(pong["nonce"], "safe")
 
     async def test_scores_and_security_on_unified_http_server(self):
         response = await self.client.get("/api/health")

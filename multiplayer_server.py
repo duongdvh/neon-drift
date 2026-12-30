@@ -86,6 +86,8 @@ class Pilot:
     last_crystal: float = -100
     overdrive_until: float = 0
     magnet_until: float = 0
+    rescues: int = 0
+    mission_bonus: int = 0
     last_emote: float = 0
     last_chat: float = 0
     last_seen: float = field(default_factory=time.monotonic)
@@ -111,6 +113,12 @@ class Room:
     task: asyncio.Task | None = None
     rng: random.Random = field(default_factory=random.Random)
     match_id: str = ""
+    mission_crystals: int = 0
+    mission_target: int = 0
+    mission_completed: bool = False
+    rescue_last_spawn: float = 0
+    event_sequence: int = 0
+    events: list = field(default_factory=list)
 
     def public(self):
         return {
@@ -125,7 +133,20 @@ class Room:
         return {"id": p.id, "name": p.name, "color": p.color, "hull": p.hull, "ready": p.ready,
                 "connected": p.connected, "lives": p.lives, "score": p.score,
                 "shield": p.shield, "crystals": p.crystals, "dashes": p.dashes,
-                "powerups": p.powerups, "hits": p.hits, "bestStreak": p.best_streak}
+                "powerups": p.powerups, "hits": p.hits, "bestStreak": p.best_streak,
+                "rescues": p.rescues, "missionBonus": p.mission_bonus}
+
+    def emit(self, kind, player=None, **fields):
+        """Server-originated, bounded gameplay events sent with snapshots."""
+        self.event_sequence += 1
+        event = {"id": self.event_sequence, "kind": kind}
+        if player is not None:
+            event["player"] = player.id
+            event["name"] = player.name
+        event.update(fields)
+        self.events.append(event)
+        if len(self.events) > 20:
+            del self.events[:-20]
 
     async def broadcast(self, payload):
         data = json.dumps(payload, separators=(",", ":"), ensure_ascii=False)
@@ -146,6 +167,9 @@ class Room:
             "remaining": max(0, round(MODES[self.mode]["duration"] - self.elapsed, 1)),
             "wave": 1 + int(self.elapsed // 30),
             "teamScore": sum(p.score for p in self.players.values()),
+            "objective": {"current": self.mission_crystals, "target": self.mission_target,
+                          "completed": self.mission_completed, "bonus": 100} if self.mode == "coop" else None,
+            "events": list(self.events),
             "players": [{**self.player_public(p), "x": round(p.x, 1), "y": p.y,
                          "invulnerable": p.invulnerable > 0, "dash": round(p.dash_cooldown, 1),
                          "overdrive": round(max(0, p.overdrive_until - self.elapsed), 1),
@@ -161,6 +185,11 @@ class Room:
         self.elapsed = self.spawn_clock = 0
         self.next_id = 0
         self.match_id = secrets.token_hex(6)
+        self.event_sequence = self.mission_crystals = 0
+        self.rescue_last_spawn = 0
+        self.mission_completed = False
+        self.mission_target = 6 + 2 * len(self.players) if self.mode == "coop" else 0
+        self.events.clear()
         self.entities.clear()
         self.completed = {}
         self.rng.seed(secrets.randbits(64))
@@ -173,18 +202,19 @@ class Room:
             p.shield = False
             p.invulnerable = 2
             p.dash_cooldown = 0
-            p.crystals = p.hits = p.powerups = p.dashes = 0
+            p.crystals = p.hits = p.powerups = p.dashes = p.rescues = p.mission_bonus = 0
             p.streak = p.best_streak = 0
             p.last_crystal = -100
             p.overdrive_until = p.magnet_until = 0
             p.ready = False
         self.started_at = time.monotonic()
         self.last_activity = self.started_at
+        self.emit("launch", label=MODES[self.mode]["title"])
 
     def spawn(self):
         config = MAPS[self.map_id]
         roll = self.rng.random()
-        crystal_chance = 0.35 if self.map_id in ("frost", "canyon") else 0.24
+        crystal_chance = (0.35 if self.map_id in ("frost", "canyon") else 0.24) + (0.06 if self.mode == "coop" else 0)
         if roll < crystal_chance:
             kind = "crystal"
         elif roll < crystal_chance + 0.045 and self.elapsed > 10:
@@ -195,6 +225,9 @@ class Room:
             kind = "magnet"
         elif roll < crystal_chance + 0.119 and self.elapsed > 18:
             kind = "repair"
+        elif (self.mode == "coop" and roll > .91 and
+              any(p.connected and p.lives == 0 for p in self.players.values())):
+            kind = "revive"
         else:
             kind = "rock"
         radius = 13 if kind != "rock" else self.rng.uniform(16, 28)
@@ -224,6 +257,18 @@ class Room:
                 p.score += 1 if self.elapsed % .75 < dt else 0
             p.invulnerable = max(0, p.invulnerable - dt)
             p.dash_cooldown = max(0, p.dash_cooldown - dt)
+        # Ensure a fallen co-op teammate has repeated, collectible rescue chances.
+        if (self.mode == "coop" and self.elapsed > 4 and
+                self.elapsed - self.rescue_last_spawn >= 8 and
+                any(p.connected and p.lives == 0 for p in self.players.values()) and
+                any(p.connected and p.lives > 0 for p in self.players.values()) and
+                not any(e["type"] == "revive" for e in self.entities)):
+            survivor = next(p for p in self.players.values() if p.connected and p.lives > 0)
+            self.next_id += 1
+            self.entities.append({"id": self.next_id, "type": "revive", "x": survivor.x,
+                                  "y": -14, "r": 14, "speed": 160})
+            self.rescue_last_spawn = self.elapsed
+            self.emit("beacon", label="Rescue beacon incoming")
         for entity in self.entities[:]:
             entity["y"] += entity["speed"] * dt
             if entity["y"] > HEIGHT + entity["r"]:
@@ -247,19 +292,51 @@ class Room:
                     if p.overdrive_until > self.elapsed:
                         value *= 2
                     p.score += value
+                    self.mission_crystals += 1
+                    if (self.mode == "coop" and not self.mission_completed and
+                            self.mission_crystals >= self.mission_target):
+                        self.mission_completed = True
+                        for teammate in self.players.values():
+                            if teammate.connected and teammate.lives > 0:
+                                teammate.score += 100
+                                teammate.mission_bonus += 100
+                        self.emit("mission", p, label="Crystal objective complete", bonus=100)
+                    elif p.streak in (3, 6, 10):
+                        self.emit("combo", p, streak=p.streak)
                 elif kind == "shield":
                     p.shield = True
                     p.powerups += 1
                     p.score += 5
+                    self.emit("powerup", p, item="shield")
                 elif kind == "repair":
                     p.lives = min(3, p.lives + 1)
                     p.powerups += 1
+                    self.emit("powerup", p, item="repair")
                 elif kind == "overdrive":
                     p.overdrive_until = self.elapsed + 7
                     p.powerups += 1
+                    self.emit("powerup", p, item="overdrive")
                 elif kind == "magnet":
                     p.magnet_until = self.elapsed + 9
                     p.powerups += 1
+                    self.emit("powerup", p, item="magnet")
+                elif kind == "revive":
+                    teammate = next((q for q in self.players.values()
+                                     if q.id != p.id and q.connected and q.lives <= 0), None)
+                    if teammate is not None:
+                        teammate.lives = 1
+                        teammate.invulnerable = 2.5
+                        teammate.x = max(18, min(WIDTH - 18, p.x + 40))
+                        teammate.direction = 0
+                        p.rescues += 1
+                        p.score += 35
+                        self.emit("rescue", p, teammate=teammate.name)
+                    elif p.lives < 3:
+                        p.lives += 1
+                        self.emit("powerup", p, item="repair")
+                    else:
+                        p.shield = True
+                        self.emit("powerup", p, item="shield")
                 elif p.invulnerable <= 0:
                     if p.shield:
                         p.shield = False
@@ -267,6 +344,7 @@ class Room:
                         p.lives -= 1
                         p.hits += 1
                         p.streak = 0
+                        self.emit("damage", p, lives=p.lives)
                     p.invulnerable = 1.5
                 self.entities.remove(entity)
                 break
@@ -281,6 +359,10 @@ class Room:
         self.spawn_clock = 0
         self.entities.clear()
         self.completed = {}
+        self.events.clear()
+        self.mission_crystals = self.mission_target = 0
+        self.rescue_last_spawn = 0
+        self.mission_completed = False
         for pilot in self.players.values():
             pilot.ready = False
             pilot.direction = 0
@@ -288,6 +370,7 @@ class Room:
             pilot.shield = False
             pilot.score = 0
             pilot.crystals = pilot.hits = pilot.powerups = pilot.dashes = 0
+            pilot.rescues = pilot.mission_bonus = 0
             pilot.overdrive_until = pilot.magnet_until = 0
             pilot.streak = pilot.best_streak = 0
         self.last_activity = time.monotonic()
@@ -303,6 +386,8 @@ class Room:
         self.completed = {
             "type": "results", "mode": self.mode, "map": self.map_id, "matchId": self.match_id,
             "teamScore": sum(p.score for p in self.players.values()), "elapsed": round(self.elapsed, 2),
+            "objectiveComplete": self.mission_completed,
+            "rescues": sum(p.rescues for p in self.players.values()),
             "winners": winners,
             "ranking": [{**self.player_public(p)} for p in ranking],
         }
@@ -323,6 +408,7 @@ class GameHub:
                 last = now
                 finished = room.advance(dt)
                 await room.broadcast(room.snapshot())
+                room.events.clear()
                 if finished:
                     await room.broadcast(room.completed)
                     await room.broadcast(room.public())
@@ -445,7 +531,11 @@ class GameHub:
                 if player.input_count > 40:
                     await error("Gửi dữ liệu quá nhanh")
                     continue
-                if action == "ready" and room.state == "lobby":
+                if action == "ping":
+                    nonce = data.get("nonce")
+                    if isinstance(nonce, str) and len(nonce) <= 48:
+                        await ws.send_json({"type": "pong", "nonce": nonce})
+                elif action == "ready" and room.state == "lobby":
                     player.ready = bool(data.get("value"))
                     await room.broadcast(room.public())
                 elif action == "configure" and room.state == "lobby" and room.host == player.id:
@@ -494,6 +584,7 @@ class GameHub:
                         player.invulnerable = max(player.invulnerable, .5)
                         player.dash_cooldown = 8
                         player.dashes += 1
+                        room.emit("dash", player)
                 elif action == "chat" and now - player.last_chat >= 1.5:
                     message = sanitize_chat(data.get("text"))
                     if message:
@@ -571,7 +662,7 @@ async def post_scores(request):
 
 async def health(request):
     hub = request.app["hub"]
-    return web.json_response({"status": "ok", "version": "3.1", "rooms": len(hub.rooms), "players": sum(len(r.players) for r in hub.rooms.values())})
+    return web.json_response({"status": "ok", "version": "4.0", "rooms": len(hub.rooms), "players": sum(len(r.players) for r in hub.rooms.values())})
 
 
 async def maps(request):

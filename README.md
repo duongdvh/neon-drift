@@ -7,9 +7,9 @@
 <p align="center"><img src="docs/images/overview.svg" alt="Sơ đồ minh họa các tính năng game Neon Drift" width="880"></p>
 <p align="center"><sub>Minh họa tổng quan tính năng, không phải ảnh chụp gameplay. Giao diện thực tế nằm trong game.</sub></p>
 
-## 🌐 Multiplayer Online 3.1
+## 🌐 Multiplayer Online 4.0
 
-Chơi cùng bạn bè trên nhiều thiết bị: tối đa **8 người/phòng**, **6 bản đồ**, **3 chế độ**, Pilot Hangar, combo và vật phẩm tăng sức mạnh. [Hướng dẫn Multiplayer Fullstack tiếng Việt](README_MULTIPLAYER.md) · [English](README_MULTIPLAYER.en.md).
+Chơi cùng bạn bè trên nhiều thiết bị: tối đa **8 người/phòng**, **6 bản đồ**, **3 chế độ**, Pilot Hangar, combo, nhiệm vụ Co-op, cứu trợ đồng đội, HUD sự kiện và cài đặt trải nghiệm. [Hướng dẫn Multiplayer Fullstack tiếng Việt](README_MULTIPLAYER.md) · [English](README_MULTIPLAYER.en.md).
 
 Chạy: `python -m pip install -r requirements.txt` và `python multiplayer_server.py`, mở `/multiplayer.html`.
 

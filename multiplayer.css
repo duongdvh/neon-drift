@@ -74,3 +74,58 @@ a{color:var(--cyan)}.skip{position:fixed;z-index:99;top:-80px;left:8px;backgroun
 .map-card:hover{border-color:var(--orb);transform:translateY(-3px);box-shadow:0 13px 27px #0004}
 @media(max-width:720px){.pilot-hud{gap:4px;padding:9px}.pilot-hud span{font-size:8px}.pilot-hud b{font-size:11px}.powerup-strip{padding:7px;gap:5px}.power-tag{font-size:8px}.live-score-list{grid-template-columns:1fr}.live-head span:last-child{font-size:8px}.emote-bar>span{width:100%;margin:0}.emote-bar button{flex:1;font-size:9px;padding:10px 5px}.in-game-overlay{padding:12px}}
 @media(max-width:370px){.pilot-hud{grid-template-columns:repeat(3,minmax(0,1fr))}.pilot-hud span:nth-child(n+4){display:none}.color-choice{width:25px;height:25px;flex-basis:25px}.ship-choice span{font-size:8px}.emote-bar button{min-width:46%}}
+
+
+/* Arena 4.0 — clarity, responsive communication and accessible game overlays */
+.nav-utility{border:1px solid #506780;background:#11273b;color:#d7f3f1;border-radius:9px;padding:9px 11px;font:10px var(--mono);white-space:nowrap;transition:background .15s,border-color .15s}
+.nav-utility:hover{border-color:#73f8e5;background:#19413d}
+.objective-panel{padding:11px 15px 10px;border-bottom:1px solid #3d7663;background:linear-gradient(110deg,#143c36,#132a39)}
+.objective-heading{display:flex;justify-content:space-between;gap:8px;align-items:center;font:11px var(--mono);color:#d9fff6}
+.objective-heading b{margin-left:8px;color:#ffc98d}
+.objective-heading>span:last-child{font-size:9px;color:#8fedd5}
+.objective-track{height:8px;border-radius:20px;margin:10px 0 5px;overflow:hidden;background:#071d25;border:1px solid #366c63}
+.objective-track>div{height:100%;width:0;background:linear-gradient(90deg,#58b0d7,#74ffcf);border-radius:20px;box-shadow:0 0 12px #74ffcf80;transition:width .28s}
+.objective-panel p{font:10px/1.5 var(--mono);color:#acc6c8;margin:0}
+.objective-panel.completed{background:linear-gradient(110deg,#19554b,#1a3645)}
+.objective-panel.completed .objective-heading>span:last-child{color:#ffc98d}
+.combat-events{position:absolute;z-index:3;top:12px;left:12px;display:grid;gap:7px;max-width:min(330px,72%);pointer-events:none}
+.combat-event{padding:8px 10px;border-left:3px solid var(--cyan);border-radius:5px 9px 9px 5px;background:#081a2edb;backdrop-filter:blur(5px);box-shadow:0 6px 19px #0005;font:11px/1.45 var(--mono);color:#e7ffff;animation:ev-enter .18s ease both}
+.combat-event.good{border-color:#7cffbd}.combat-event.warning{border-color:#ff9a88}.combat-event.special{border-color:#ffc483}
+@keyframes ev-enter{from{transform:translateX(-9px);opacity:0}to{transform:translateX(0);opacity:1}}
+.spectator-banner{position:absolute;bottom:16px;z-index:4;left:50%;transform:translateX(-50%);width:min(91%,560px);text-align:center;border:1px solid #b49affbd;border-radius:10px;background:#251943de;box-shadow:0 8px 30px #0008;padding:11px 13px;color:#e4d6ff;font:11px/1.6 var(--mono);pointer-events:none}
+.impact-flash{position:absolute;z-index:2;inset:0;pointer-events:none;opacity:0;border:8px solid #ff867f}
+.impact-flash.flash{animation:damage-flash .35s ease-out both}
+@keyframes damage-flash{0%{opacity:.85}100%{opacity:0}}
+.academy-section{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:25px 28px;margin-top:27px;border:1px solid #536890;border-radius:15px;background:radial-gradient(ellipse at 85% 25%,#6f79d63a,transparent 52%),linear-gradient(110deg,#192841,#152034)}
+.academy-section h2{font-size:clamp(22px,2.5vw,32px);letter-spacing:-.04em;margin:0}
+.academy-section p:last-child{font-size:12px;line-height:1.75;color:#b5cadd;max-width:760px}
+.academy-section .primary{white-space:nowrap}
+.experience-dialog{position:fixed;max-height:min(88vh,760px);overflow-y:auto;width:min(600px,calc(100% - 28px));margin:auto;padding:24px;border-radius:17px;border:1px solid #548f93;background:linear-gradient(150deg,#15263f,#101c32);color:#eaf8ff;box-shadow:0 32px 130px #000a}
+.experience-dialog::backdrop{background:#030918c9;backdrop-filter:blur(8px)}
+.dialog-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.dialog-head h2{font-size:25px;margin:0 0 17px}
+.dialog-close{width:37px;height:37px;background:#18334a;border:1px solid #5e8094;border-radius:10px;color:#fff;font-size:16px}
+.academy-steps{display:grid;gap:10px;margin:0 0 20px}
+.academy-steps>div{padding:15px;border-radius:10px;background:#0c1b31;border:1px solid #324963}
+.academy-steps strong{display:block;font:12px var(--mono);color:#91fbe7}
+.academy-steps p{margin:7px 0 0;color:#bad0df;font-size:12px;line-height:1.7}
+.settings-description{color:#b5c7d8;font-size:12px;line-height:1.7;margin:0 0 17px}
+.setting-line{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 0;border-top:1px solid #364e63;cursor:pointer}
+.setting-line>span{display:grid;gap:6px}
+.setting-line strong{font-size:13px;color:#ecfbff}
+.setting-line small{font-size:11px;color:#9db2c8;line-height:1.5}
+.setting-line input{width:22px;height:22px;min-width:22px;accent-color:#73f8e5;cursor:pointer}
+#settings-done{margin-top:16px;width:100%}
+#guide-done{width:100%}
+.ping.good{color:#89e9c5}.ping.slow{color:#ffc88d}.ping.offline{color:#ff928f}
+@media(max-width:900px){.nav-utility{padding:8px;font-size:9px}.academy-section{flex-direction:column;align-items:flex-start}.academy-section .primary{width:100%}}
+@media(max-width:680px){.nav-actions{gap:6px}.nav-utility{padding:7px;font-size:9px}.objective-heading{font-size:9px}.objective-heading>span:last-child{font-size:8px}.objective-panel{padding:9px}.combat-event{font-size:9px;padding:6px 8px}.spectator-banner{font-size:9px}.academy-section{margin-top:16px;padding:18px}.experience-dialog{padding:18px}.dialog-head h2{font-size:22px}}
+@media(max-width:420px){.nav-utility{font-size:8px}.nav-utility:nth-child(3){display:none}.nav-actions .network{font-size:8px}.academy-section h2{font-size:21px}.objective-heading b{display:block;margin-left:0}.combat-events{max-width:82%}}
+@media(prefers-reduced-motion:reduce){.combat-event,.impact-flash{animation:none!important}.objective-track>div{transition:none!important}}
+
+/* Let multiplayer utility buttons stack cleanly on phones. */
+@media(max-width:680px){.nav{flex-wrap:wrap}.nav-actions{width:100%;justify-content:space-between}.nav-utility{flex:1}}
+@media(max-width:420px){.nav-actions .nav-link{font-size:9px}.nav-utility{min-width:65px}}
+
+.field:fullscreen{width:100vw;height:100vh;min-height:100vh;max-height:none;border-radius:0}
+.field:fullscreen canvas{width:100%;height:100%}
