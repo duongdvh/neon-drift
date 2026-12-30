@@ -86,6 +86,8 @@ class Pilot:
     last_crystal: float = -100
     overdrive_until: float = 0
     magnet_until: float = 0
+    rescues: int = 0
+    mission_bonus: int = 0
     last_emote: float = 0
     last_chat: float = 0
     last_seen: float = field(default_factory=time.monotonic)
@@ -111,6 +113,12 @@ class Room:
     task: asyncio.Task | None = None
     rng: random.Random = field(default_factory=random.Random)
     match_id: str = ""
+    mission_crystals: int = 0
+    mission_target: int = 0
+    mission_completed: bool = False
+    rescue_last_spawn: float = 0
+    event_sequence: int = 0
+    events: list = field(default_factory=list)
 
     def public(self):
         return {
@@ -125,7 +133,20 @@ class Room:
         return {"id": p.id, "name": p.name, "color": p.color, "hull": p.hull, "ready": p.ready,
                 "connected": p.connected, "lives": p.lives, "score": p.score,
                 "shield": p.shield, "crystals": p.crystals, "dashes": p.dashes,
-                "powerups": p.powerups, "hits": p.hits, "bestStreak": p.best_streak}
+                "powerups": p.powerups, "hits": p.hits, "bestStreak": p.best_streak,
+                "rescues": p.rescues, "missionBonus": p.mission_bonus}
+
+    def emit(self, kind, player=None, **fields):
+        """Server-originated, bounded gameplay events sent with snapshots."""
+        self.event_sequence += 1
+        event = {"id": self.event_sequence, "kind": kind}
+        if player is not None:
+            event["player"] = player.id
+            event["name"] = player.name
+        event.update(fields)
+        self.events.append(event)
+        if len(self.events) > 20:
+            del self.events[:-20]
 
     async def broadcast(self, payload):
         data = json.dumps(payload, separators=(",", ":"), ensure_ascii=False)
@@ -146,6 +167,9 @@ class Room:
             "remaining": max(0, round(MODES[self.mode]["duration"] - self.elapsed, 1)),
             "wave": 1 + int(self.elapsed // 30),
             "teamScore": sum(p.score for p in self.players.values()),
+            "objective": {"current": self.mission_crystals, "target": self.mission_target,
+                          "completed": self.mission_completed, "bonus": 100} if self.mode == "coop" else None,
+            "events": list(self.events),
             "players": [{**self.player_public(p), "x": round(p.x, 1), "y": p.y,
                          "invulnerable": p.invulnerable > 0, "dash": round(p.dash_cooldown, 1),
                          "overdrive": round(max(0, p.overdrive_until - self.elapsed), 1),
@@ -161,6 +185,11 @@ class Room:
         self.elapsed = self.spawn_clock = 0
         self.next_id = 0
         self.match_id = secrets.token_hex(6)
+        self.event_sequence = self.mission_crystals = 0
+        self.rescue_last_spawn = 0
+        self.mission_completed = False
+        self.mission_target = 6 + 4 * len(self.players) if self.mode == "coop" else 0
+        self.events.clear()
         self.entities.clear()
         self.completed = {}
         self.rng.seed(secrets.randbits(64))
@@ -173,13 +202,14 @@ class Room:
             p.shield = False
             p.invulnerable = 2
             p.dash_cooldown = 0
-            p.crystals = p.hits = p.powerups = p.dashes = 0
+            p.crystals = p.hits = p.powerups = p.dashes = p.rescues = p.mission_bonus = 0
             p.streak = p.best_streak = 0
             p.last_crystal = -100
             p.overdrive_until = p.magnet_until = 0
             p.ready = False
         self.started_at = time.monotonic()
         self.last_activity = self.started_at
+        self.emit("launch", label=MODES[self.mode]["title"])
 
     def spawn(self):
         config = MAPS[self.map_id]
