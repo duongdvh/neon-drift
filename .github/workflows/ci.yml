@@ -1,0 +1,45 @@
+name: Arcade CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  arcade-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate JavaScript syntax
+        run: node --check game.js && node --check tests/browser-check.mjs
+      - name: Python API and score tests
+        run: python -m unittest discover -s tests -p 'test_*.py' -v
+      - name: Install Playwright and Chromium
+        run: |
+          npm install --no-save playwright@1.58.2
+          npx playwright install --with-deps chromium
+      - name: Start local game server
+        run: |
+          NEON_DB_PATH="$RUNNER_TEMP/neon-drift-ci.sqlite3" python server.py > "$RUNNER_TEMP/neon-server.log" 2>&1 &
+          for n in $(seq 1 40); do curl -fsS http://127.0.0.1:8000/api/health && exit 0; sleep 1; done
+          cat "$RUNNER_TEMP/neon-server.log"
+          exit 1
+      - name: Four-viewport browser gameplay smoke
+        run: node tests/browser-check.mjs
+      - name: Capture desktop screenshot
+        if: success()
+        run: |
+          node -e 'const {chromium}=require("playwright");(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:1440,height:900}});await p.goto("http://127.0.0.1:8000");await p.screenshot({path:"neon-drift-v2.png",fullPage:true});await b.close()})()'
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: neon-drift-v2-screenshot
+          path: neon-drift-v2.png
