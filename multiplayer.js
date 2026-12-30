@@ -284,6 +284,7 @@ function renderRoom(){
  }
  ui.field.style.setProperty("--accent",MAPS[r.map]?.accent||"#73f8e5");
  ui.overlay.classList.toggle("hidden",r.state==="running"||r.state==="results");
+ if(r.state!=="running"){state.lastFireSent=null;state.manualFire=false;}
  if(r.state==="lobby"){ui.results.classList.add("hidden");ui.overlay.classList.remove("hidden");}
 }
 function updateHud(snap){
@@ -389,17 +390,24 @@ let holding=0;
 window.addEventListener("keydown",event=>{
  if(["INPUT","TEXTAREA","SELECT"].includes(document.activeElement?.tagName))return;
  const key=event.key.toLowerCase();
- if(["arrowleft","arrowright","a","d"," "].includes(key))event.preventDefault();
- if(key===" "&&!event.repeat){send({action:"dash"});return;}
+ if(["arrowleft","arrowright","a","d"," ","n","e"].includes(key))event.preventDefault();
+ if(key==="e"&&!event.repeat){send({action:"dash"});return;}
+ if(key==="n"&&!event.repeat){send({action:"nova"});return;}
  inputKeys.add(key);
 });
 window.addEventListener("keyup",event=>inputKeys.delete(event.key.toLowerCase()));
-window.addEventListener("blur",()=>{inputKeys.clear();holding=0;send({action:"input",direction:0});});
+window.addEventListener("blur",()=>{inputKeys.clear();holding=0;state.manualFire=false;state.lastFireSent=null;send({action:"input",direction:0});send({action:"shoot",active:false});});
 for(const [id,dir] of [["move-left",-1],["move-right",1]]){
  const button=$(id);button.addEventListener("pointerdown",event=>{button.setPointerCapture(event.pointerId);holding=dir;});
  for(const type of ["pointerup","pointercancel","lostpointercapture"])button.addEventListener(type,()=>{if(holding===dir)holding=0;});
 }
 ui.dash.addEventListener("click",()=>send({action:"dash"}));
+ $("nova-button").addEventListener("click",()=>send({action:"nova"}));
+ const fireButton=$("fire-button");
+ fireButton.addEventListener("pointerdown",event=>{event.preventDefault();fireButton.setPointerCapture(event.pointerId);state.manualFire=true;});
+ for(const kind of ["pointerup","pointercancel","lostpointercapture"])fireButton.addEventListener(kind,()=>{state.manualFire=false;});
+ const auto=$("auto-shoot");try{const stored=localStorage.getItem("neon-mp-autofire");if(stored!==null)state.autoFire=stored!=="false";}catch{}
+ auto.checked=state.autoFire;auto.addEventListener("change",()=>{state.autoFire=auto.checked;try{localStorage.setItem("neon-mp-autofire",String(state.autoFire));}catch{}});
 ui.arena.addEventListener("pointerdown",event=>{if(state.room?.state!=="running")return;ui.arena.setPointerCapture(event.pointerId);state.pointer=event.clientX-ui.arena.getBoundingClientRect().left;});
 ui.arena.addEventListener("pointermove",event=>{if(state.room?.state!=="running")return;if(event.pointerType==="mouse"||ui.arena.hasPointerCapture(event.pointerId))state.pointer=event.clientX-ui.arena.getBoundingClientRect().left;});
 for(const type of ["pointerup","pointercancel"])ui.arena.addEventListener(type,()=>state.pointer=null);
@@ -420,6 +428,8 @@ function controlLoop(){
  if(state.room?.state==="running"){
   const dir=direction();const now=performance.now();
   if(dir!==state.input||now-state.lastSend>150){send({action:"input",direction:dir});state.input=dir;state.lastSend=now;}
+   const firing=state.autoFire||state.manualFire||inputKeys.has(" ");
+   if(firing!==state.lastFireSent){send({action:"shoot",active:firing});state.lastFireSent=firing;}
  }
  requestAnimationFrame(controlLoop);
 }
