@@ -28,7 +28,7 @@ try {
     assert.equal(await host.evaluate(()=>JSON.parse(localStorage.getItem("neon-experience-v1")).sound),true);
     assert.equal(await host.locator(".ship-choice").count(),3);
     assert.equal(await host.locator(".color-choice").count(),8);
-    assert.equal(await host.locator(".power-tag").count(),3);
+    assert.equal(await host.locator(".power-tag").count(),5);
     assert.equal(await host.locator(".pilot-badges span").count(),4);
     assert.equal(await host.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,"Host horizontal overflow "+size.width);
     await host.locator("#pilot-name").fill("Captain");
