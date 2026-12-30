@@ -1,95 +1,90 @@
 <p align="right"><a href="./README.md"><img src="https://img.shields.io/badge/VN-Ti%E1%BA%BFng%20Vi%E1%BB%87t-138c78?style=for-the-badge" alt="Tiếng Việt"></a> <a href="./README.en.md"><img src="https://img.shields.io/badge/EN-English-355d91?style=for-the-badge" alt="English"></a></p>
 
-# Neon Drift
-<p align="center"><strong>Game phi thuyền né thiên thạch, nhặt pha lê và ghi điểm.</strong></p>
+# NEON DRIFT · Arcade Edition 2.0
 
-<p align="center">[GitHub](https://github.com/duongdvh/neon-drift)</p>
+**Game arcade điều khiển phi thuyền, né thiên thạch, thu thập tinh thể và chinh phục vành đai neon.**
 
-<p align="center"><img src="docs/images/overview.svg" alt="Neon Drift — minh họa tính năng" width="880"></p>
+<p align="center"><img src="docs/images/overview.svg" alt="Sơ đồ minh họa các tính năng game Neon Drift" width="880"></p>
+<p align="center"><sub>Minh họa tổng quan tính năng, không phải ảnh chụp gameplay. Giao diện thực tế nằm trong game.</sub></p>
 
-<p align="center"><sub>Hình minh họa chức năng, không phải ảnh chụp ứng dụng.</sub></p>
+## Nội dung phát hành
 
-| Điểm nổi bật | Mô tả |
+| Hệ thống | Đã hỗ trợ |
 |---|---|
-| 01 | Hiệu ứng Canvas |
-| 02 | Điều khiển bàn phím, chuột và cảm ứng |
-| 03 | Python/SQLite leaderboard |
+| Ba chế độ chơi | **Endless** (1 mạng), **Sprint** (90 giây, 1 mạng), **Training** (3 mạng, không có xếp hạng online) |
+| Lối chơi | Tàu di chuyển mượt, thiên thạch tăng độ khó, tinh thể cộng combo, khiên hấp thụ 1 lần va chạm |
+| Giao diện | Menu trước trận, HUD điểm/thời gian/combo/mạng, tạm dừng, tiếp tục, rời trận, kết quả và chơi lại |
+| Điều khiển | Bàn phím, chuột, kéo chạm trên canvas và nút trái/phải cho thiết bị cảm ứng |
+| Thành tích | First Flight, Crystal Hunter, Void Survivor và Ace Pilot; lưu tại trình duyệt |
+| Âm thanh và khả năng tiếp cận | Âm thanh tổng hợp tùy bật, giảm hiệu ứng, tự tạm dừng khi mất focus, hướng dẫn bằng dialog |
+| Điểm số | Kỷ lục cá nhân lưu cục bộ và bảng xếp hạng riêng cho Endless/Sprint bằng SQLite qua backend Python |
+| Kiểm thử | Python unittest API, kiểm tra cú pháp JavaScript, smoke test Chromium bốn độ phân giải |
 
----
+## Cài đặt và chơi
 
-
-A polished browser arcade game: steer a starship through a neon asteroid field, collect crystals, build chains and survive as the void gets faster.
-
-## Features
-
-- Responsive canvas visuals with layered space haze, parallax stars, animated ship thrusters, glowing asteroids and crystal particles.
-- Keyboard, mouse and touch controls.
-- Crystal chains add bonus points; a rare shield power-up absorbs one collision.
-- Difficulty rises over time; pause/resume with `P`.
-- Optional synthesized sound effects, personal best saved in the browser, and a top 10 leaderboard saved by the backend.
-
-## Run locally
-
-Requires Python 3.10 or later. No third-party Python packages are required.
+Yêu cầu **Python 3.10 trở lên**. Không cần cài thư viện Python.
 
 ```powershell
-cd livrables/neon-drift
+git clone https://github.com/duongdvh/neon-drift.git
+cd neon-drift
 python server.py
 ```
 
-Open <http://127.0.0.1:8000>. Set `PORT` to change the port. The server listens on localhost by default. Leaderboard data is stored in `neon_drift.sqlite3` beside `server.py` and is excluded from Git.
+Mở **http://127.0.0.1:8000** trên trình duyệt. Có thể đổi cổng bằng biến môi trường `PORT`. Lần đầu vào game, chọn chế độ và nhấn **Bắt đầu bay**.
 
-## Controls
+**Lưu ý:** Chỉ mở `index.html` trực tiếp hoặc dùng một web server tĩnh vẫn có thể hiển thị game, nhưng bảng xếp hạng cộng đồng cần backend `server.py`. Kỷ lục cá nhân vẫn hoạt động bằng `localStorage`.
 
-- Left/right arrows or `A`/`D` move the ship.
-- Mouse or touch movement also steers the ship.
-- `P` pauses or resumes; `Space` or `Enter` starts/restarts.
-- Toggle sound from the header. Crystals grant points and chains; pink shields absorb one asteroid hit.
+## Hướng dẫn điều khiển
 
-## Architecture
+| Thiết bị | Thao tác |
+|---|---|
+| Máy tính | **← / →** hoặc **A / D** để lái |
+| Chuột | Di chuột trong vùng chơi để lái |
+| Điện thoại | Chạm/kéo trong vùng chơi hoặc giữ **◀ / ▶** |
+| Tạm dừng | **P**, **Esc**, hoặc nút **Tạm dừng** |
+| Chơi lại | **Space / Enter** khi ở màn hình kết quả, hoặc nhấn nút |
 
-- `server.py`: standard-library HTTP server, JSON score API, input validation and SQLite persistence.
-- `index.html`, `style.css`, `game.js`: responsive UI and canvas game loop.
+Mỗi tinh thể cho điểm và gia tăng combo nếu nhặt liên tiếp trong khoảng ngắn. Vật phẩm màu hồng cung cấp **một lần bảo vệ bằng khiên**. Mức khó tăng theo thời gian ở cả ba chế độ.
 
-The local version has no account system and the backend does not independently verify game scores. Do not expose the leaderboard server publicly without adding authentication, rate limiting and score validation.
+## API và dữ liệu
 
+| Phương thức | Đường dẫn | Vai trò |
+|---|---|---|
+| GET | `/api/health` | Kiểm tra server |
+| GET | `/api/scores?mode=endless` | 10 điểm cao nhất Endless |
+| GET | `/api/scores?mode=sprint` | 10 điểm cao nhất Sprint |
+| POST | `/api/scores` | Gửi điểm với JSON `name`, `score`, `mode`, `duration` (mili giây) |
 
+Backend giới hạn kích thước request, lọc tên, kiểm tra số điểm/chế độ/thời lượng, giới hạn tần suất gửi, từ chối POST cross-origin và dùng truy vấn SQLite có tham số. Mỗi chế độ giữ tối đa 500 bản ghi cao nhất. Dữ liệu nằm tại `neon_drift.sqlite3` (không được commit); có thể đổi bằng `NEON_DB_PATH`.
 
-## Naming and commit conventions
+**Cảnh báo về công bằng:** Điểm số vẫn do client gửi, server **không có bằng chứng mô phỏng trận đấu và không chống cheat tuyệt đối**. Bảng xếp hạng chỉ dành cho giải trí. Không dùng cho giải đấu có thưởng hoặc triển khai công khai không kiểm soát nếu chưa bổ sung xác minh server-side. Các dữ liệu Star/Score không phải thông tin cá nhân cần thiết để chơi; chỉ gửi tên và điểm khi bạn bấm **Lưu điểm**.
 
-These notes describe the current structure and suggest a consistent approach for new changes; existing file names and history are not automatically renamed or rewritten.
+Server mặc định chỉ nghe `127.0.0.1`; để chơi từ điện thoại trên mạng LAN tin cậy, đặt `HOST=0.0.0.0` và cho phép cổng TCP trên firewall Private. **Không mở server điểm lên Internet khi chưa có HTTPS, chống gian lận và cơ chế chống lạm dụng phù hợp.**
 
-### Naming
+## Kiểm thử và chất lượng
 
-- Keep `index.html`, `style.css`, `game.js`, and `server.py`. Prefer Python `snake_case`, JavaScript `camelCase`, and kebab-case for new HTML IDs/CSS classes.
-- Prefer descriptive names for new files and folders; use lowercase kebab-case where appropriate, without overriding framework conventions or existing Python/module names. Paths are case-sensitive; update references if a rename is necessary.
-- New branch names may describe their purpose, e.g. `feat/short-description` or `fix/short-description`; keep the existing default branch.
+```bash
+python -m unittest discover -s tests -p 'test_*.py' -v
+node --check game.js
+```
 
-### Commits
+GitHub Actions chạy thêm trình duyệt Chromium ở các viewport **1440, 800, 390, 320px**, kiểm tra luồng chọn chế độ → bắt đầu → tạm dừng → tiếp tục → về menu, hiệu ứng và lỗi JavaScript. Ảnh chụp giao diện từ CI được đính kèm vào artifacts khi workflow thành công.
 
-Recent history mainly uses direct English descriptions. Use a concise imperative subject for new commits, e.g. `Add image preview`, `Fix mobile layout`, `Update setup guide`; do not rewrite existing history.
+## Cấu trúc dự án
 
-- Keep each commit focused; inspect `git status`, `git diff`, and `git diff --cached`, then run the checks relevant to the change.
-- Never commit secrets, real `.env` files, private data, or unnecessary generated files. Check third-party licenses and retain required notices and attribution.
-- Add a `Co-authored-by: Name <email>` trailer only for a real consenting co-author; do not rewrite shared history. On GitHub use **Commit changes…**, or stage specific files and use `git commit -m "Describe the change"`.
+```text
+index.html                  Giao diện game, HUD, menu, bảng xếp hạng
+style.css                   Thiết kế responsive & neon
+game.js                     Engine Canvas, trận chơi, input và lưu tiến trình
+server.py                   HTTP server, SQLite và score API
+favicon.svg                 Biểu tượng game
+tests/test_server.py        Kiểm thử API/backend
+tests/browser-check.mjs     Kiểm thử giao diện Chromium
+.github/workflows/ci.yml    CI trên GitHub
+```
 
+## Quyền riêng tư và giấy phép
 
-## Quy tắc đặt tên và commit
+Game có thể chơi mà không cần đăng nhập. Kỷ lục và thành tích lưu cục bộ trên thiết bị. Chỉ khi bấm gửi điểm, tên phi công, điểm và chế độ mới được lưu lên server chạy game. Xem [LICENSE](LICENSE) trước khi sử dụng lại tài nguyên/mã nguồn.
 
-Những điểm bên dưới ghi nhận cấu trúc hiện có và đề xuất cách thống nhất cho thay đổi mới; không yêu cầu đổi tên tệp hoặc sửa commit cũ.
-
-### Đặt tên
-
-- Giữ `index.html`, `style.css`, `game.js`, `server.py`; Python mới ưu tiên `snake_case`, biến/hàm JavaScript `camelCase` và `id`/class CSS kiểu `kebab-case`.
-- Với tệp/thư mục mới, ưu tiên tên mô tả rõ, chữ thường và gạch ngang khi phù hợp với loại dự án; không áp dụng máy móc cho tên framework, file Python hoặc những tên đã có. Đường dẫn phân biệt chữ hoa/thường; khi đổi tên cần sửa mọi tham chiếu.
-- Nhánh mới có thể đặt theo mục đích như `feat/mo-ta-ngan` hoặc `fix/mo-ta-ngan`; giữ nguyên nhánh mặc định hiện tại.
-
-### Commit
-
-Lịch sử gần đây chủ yếu dùng thông điệp mô tả trực tiếp bằng tiếng Anh. Với commit mới, dùng câu ngắn bắt đầu bằng động từ, ví dụ `Add image preview`, `Fix mobile layout`, `Update setup guide`. Một số commit cũ có thể khác; không viết lại lịch sử.
-
-- Chỉ đưa một nhóm thay đổi liên quan vào mỗi commit; kiểm tra `git status`, `git diff`, phần đã chọn bằng `git diff --cached` và chạy kiểm tra phù hợp trước khi commit.
-- Không commit mật khẩu, token, `.env` thật, dữ liệu riêng tư hoặc file sinh không cần thiết. Khi dùng mã/tài nguyên bên ngoài, kiểm tra giấy phép, giữ thông báo bản quyền và ghi nguồn theo yêu cầu.
-- Nếu có đồng tác giả thật sự, chỉ thêm `Co-authored-by: Tên <email>` khi thông tin chính xác và được đồng ý; không sửa tác giả hay viết lại lịch sử đã chia sẻ.
-- Trên GitHub dùng **Commit changes…**; trên máy có thể chọn tệp bằng `git add <đường-dẫn>`, xem `git diff --cached`, rồi dùng `git commit -m "Mô tả thay đổi"`. Đẩy lên nhánh đã chọn và tạo pull request khi cần xem lại.
-
+> Arcade Edition 2.0 giữ lại định hướng game phi thuyền neon nhưng thay hệ thống UI và game loop để vận hành như một bản game có thể chơi từ đầu đến cuối.

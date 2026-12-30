@@ -1,0 +1,11 @@
+# Runtime leaderboard and Python caches
+*.sqlite3
+*.sqlite3-shm
+*.sqlite3-wal
+__pycache__/
+*.pyc
+.venv/
+node_modules/
+playwright-report/
+test-results/
+neon-drift-v2.png
