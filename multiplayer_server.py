@@ -225,6 +225,9 @@ class Room:
             kind = "magnet"
         elif roll < crystal_chance + 0.119 and self.elapsed > 18:
             kind = "repair"
+        elif (self.mode == "coop" and roll > .91 and
+              any(p.connected and p.lives == 0 for p in self.players.values())):
+            kind = "revive"
         else:
             kind = "rock"
         radius = 13 if kind != "rock" else self.rng.uniform(16, 28)
@@ -254,6 +257,18 @@ class Room:
                 p.score += 1 if self.elapsed % .75 < dt else 0
             p.invulnerable = max(0, p.invulnerable - dt)
             p.dash_cooldown = max(0, p.dash_cooldown - dt)
+        # Ensure a fallen co-op teammate has repeated, collectible rescue chances.
+        if (self.mode == "coop" and self.elapsed > 4 and
+                self.elapsed - self.rescue_last_spawn >= 8 and
+                any(p.connected and p.lives == 0 for p in self.players.values()) and
+                any(p.connected and p.lives > 0 for p in self.players.values()) and
+                not any(e["type"] == "revive" for e in self.entities)):
+            survivor = next(p for p in self.players.values() if p.connected and p.lives > 0)
+            self.next_id += 1
+            self.entities.append({"id": self.next_id, "type": "revive", "x": survivor.x,
+                                  "y": -14, "r": 14, "speed": 160})
+            self.rescue_last_spawn = self.elapsed
+            self.emit("beacon", label="Rescue beacon incoming")
         for entity in self.entities[:]:
             entity["y"] += entity["speed"] * dt
             if entity["y"] > HEIGHT + entity["r"]:
@@ -277,19 +292,51 @@ class Room:
                     if p.overdrive_until > self.elapsed:
                         value *= 2
                     p.score += value
+                    self.mission_crystals += 1
+                    if (self.mode == "coop" and not self.mission_completed and
+                            self.mission_crystals >= self.mission_target):
+                        self.mission_completed = True
+                        for teammate in self.players.values():
+                            if teammate.connected and teammate.lives > 0:
+                                teammate.score += 100
+                                teammate.mission_bonus += 100
+                        self.emit("mission", p, label="Crystal objective complete", bonus=100)
+                    elif p.streak in (3, 6, 10):
+                        self.emit("combo", p, streak=p.streak)
                 elif kind == "shield":
                     p.shield = True
                     p.powerups += 1
                     p.score += 5
+                    self.emit("powerup", p, item="shield")
                 elif kind == "repair":
                     p.lives = min(3, p.lives + 1)
                     p.powerups += 1
+                    self.emit("powerup", p, item="repair")
                 elif kind == "overdrive":
                     p.overdrive_until = self.elapsed + 7
                     p.powerups += 1
+                    self.emit("powerup", p, item="overdrive")
                 elif kind == "magnet":
                     p.magnet_until = self.elapsed + 9
                     p.powerups += 1
+                    self.emit("powerup", p, item="magnet")
+                elif kind == "revive":
+                    teammate = next((q for q in self.players.values()
+                                     if q.id != p.id and q.connected and q.lives <= 0), None)
+                    if teammate is not None:
+                        teammate.lives = 1
+                        teammate.invulnerable = 2.5
+                        teammate.x = max(18, min(WIDTH - 18, p.x + 40))
+                        teammate.direction = 0
+                        p.rescues += 1
+                        p.score += 35
+                        self.emit("rescue", p, teammate=teammate.name)
+                    elif p.lives < 3:
+                        p.lives += 1
+                        self.emit("powerup", p, item="repair")
+                    else:
+                        p.shield = True
+                        self.emit("powerup", p, item="shield")
                 elif p.invulnerable <= 0:
                     if p.shield:
                         p.shield = False
@@ -297,6 +344,7 @@ class Room:
                         p.lives -= 1
                         p.hits += 1
                         p.streak = 0
+                        self.emit("damage", p, lives=p.lives)
                     p.invulnerable = 1.5
                 self.entities.remove(entity)
                 break
