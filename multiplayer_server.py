@@ -359,6 +359,10 @@ class Room:
         self.spawn_clock = 0
         self.entities.clear()
         self.completed = {}
+        self.events.clear()
+        self.mission_crystals = self.mission_target = 0
+        self.rescue_last_spawn = 0
+        self.mission_completed = False
         for pilot in self.players.values():
             pilot.ready = False
             pilot.direction = 0
@@ -366,6 +370,7 @@ class Room:
             pilot.shield = False
             pilot.score = 0
             pilot.crystals = pilot.hits = pilot.powerups = pilot.dashes = 0
+            pilot.rescues = pilot.mission_bonus = 0
             pilot.overdrive_until = pilot.magnet_until = 0
             pilot.streak = pilot.best_streak = 0
         self.last_activity = time.monotonic()
@@ -381,6 +386,8 @@ class Room:
         self.completed = {
             "type": "results", "mode": self.mode, "map": self.map_id, "matchId": self.match_id,
             "teamScore": sum(p.score for p in self.players.values()), "elapsed": round(self.elapsed, 2),
+            "objectiveComplete": self.mission_completed,
+            "rescues": sum(p.rescues for p in self.players.values()),
             "winners": winners,
             "ranking": [{**self.player_public(p)} for p in ranking],
         }
@@ -401,6 +408,7 @@ class GameHub:
                 last = now
                 finished = room.advance(dt)
                 await room.broadcast(room.snapshot())
+                room.events.clear()
                 if finished:
                     await room.broadcast(room.completed)
                     await room.broadcast(room.public())
@@ -523,7 +531,11 @@ class GameHub:
                 if player.input_count > 40:
                     await error("Gửi dữ liệu quá nhanh")
                     continue
-                if action == "ready" and room.state == "lobby":
+                if action == "ping":
+                    nonce = data.get("nonce")
+                    if isinstance(nonce, str) and len(nonce) <= 48:
+                        await ws.send_json({"type": "pong", "nonce": nonce})
+                elif action == "ready" and room.state == "lobby":
                     player.ready = bool(data.get("value"))
                     await room.broadcast(room.public())
                 elif action == "configure" and room.state == "lobby" and room.host == player.id:
@@ -572,6 +584,7 @@ class GameHub:
                         player.invulnerable = max(player.invulnerable, .5)
                         player.dash_cooldown = 8
                         player.dashes += 1
+                        room.emit("dash", player)
                 elif action == "chat" and now - player.last_chat >= 1.5:
                     message = sanitize_chat(data.get("text"))
                     if message:
@@ -649,7 +662,7 @@ async def post_scores(request):
 
 async def health(request):
     hub = request.app["hub"]
-    return web.json_response({"status": "ok", "version": "3.1", "rooms": len(hub.rooms), "players": sum(len(r.players) for r in hub.rooms.values())})
+    return web.json_response({"status": "ok", "version": "4.0", "rooms": len(hub.rooms), "players": sum(len(r.players) for r in hub.rooms.values())})
 
 
 async def maps(request):
