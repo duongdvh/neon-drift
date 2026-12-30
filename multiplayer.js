@@ -24,7 +24,7 @@ const HULLS=["swift","interceptor","guardian"];
 const ctx=ui.arena.getContext("2d");if(!ctx){ui.status.textContent="Trình duyệt không hỗ trợ Canvas 2D";return;}
 const state={socket:null,room:null,id:null,token:null,code:"",snapshot:null,latest:null,joining:false,manual:false,connected:false,mode:"coop",map:"nebula",
   input:-999,lastSend:0,keys:new Set(),touch:0,pointer:null,ownX:320,dashReady:0,drawAt:0,reconnectTimer:null,
-  color:"#73f8e5",hull:"swift",lastBoardDraw:0,stars:Array.from({length:95},()=>({x:Math.random()*640,y:Math.random()*640,r:Math.random()*1.5+.5,drift:Math.random()*10+4}))};
+  color:"#73f8e5",hull:"swift",lastBoardDraw:0,lastEventId:0,lastMatchId:"",latency:null,pingNonce:"",pingSentAt:0,stars:Array.from({length:95},()=>({x:Math.random()*640,y:Math.random()*640,r:Math.random()*1.5+.5,drift:Math.random()*10+4}))};
 const parseParam=new URLSearchParams(location.search);
 if(parseParam.get("room"))ui.codeInput.value=parseParam.get("room").trim().toUpperCase().slice(0,6);
 try{
@@ -59,7 +59,56 @@ function updateHangar(hull,color){
 refreshProfile();syncHangar();
 document.querySelectorAll("[data-hull]").forEach(button=>button.addEventListener("click",()=>updateHangar(button.dataset.hull,null)));
 document.querySelectorAll("[data-color]").forEach(button=>button.addEventListener("click",()=>updateHangar(null,button.dataset.color)));
-const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const systemReduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const preferences={sound:false,motion:!systemReduce,notices:true};
+try {
+ const stored=JSON.parse(localStorage.getItem("neon-experience-v1")||"{}");
+ for(const key of Object.keys(preferences))if(typeof stored[key]==="boolean")preferences[key]=stored[key];
+}catch{}
+let reduce=!preferences.motion;
+let audioContext;
+function playCue(kind){
+ if(!preferences.sound)return;
+ try{
+  const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)return;
+  audioContext??=new Audio();if(audioContext.state==="suspended")audioContext.resume();
+  const recipes={mission:[750,.22,"triangle"],rescue:[570,.26,"sine"],powerup:[640,.10,"sine"],damage:[160,.20,"sawtooth"],combo:[890,.10,"triangle"],dash:[370,.08,"square"],beacon:[470,.13,"sine"],launch:[670,.13,"triangle"]};
+  const [frequency,duration,wave]=recipes[kind]||recipes.powerup;
+  const oscillator=audioContext.createOscillator(),volume=audioContext.createGain(),now=audioContext.currentTime;
+  oscillator.type=wave;oscillator.frequency.setValueAtTime(frequency,now);
+  oscillator.frequency.exponentialRampToValueAtTime(Math.max(70,frequency*.75),now+duration);
+  volume.gain.setValueAtTime(.035,now);volume.gain.exponentialRampToValueAtTime(.001,now+duration);
+  oscillator.connect(volume).connect(audioContext.destination);oscillator.start(now);oscillator.stop(now+duration);
+ }catch{}
+}
+function savePreferences(){try{localStorage.setItem("neon-experience-v1",JSON.stringify(preferences));}catch{}}
+function syncPreferences(){
+ $("setting-sound").checked=preferences.sound;
+ $("setting-motion").checked=preferences.motion;
+ $("setting-notices").checked=preferences.notices;
+ reduce=!preferences.motion;
+ if(!preferences.notices)$("combat-events").replaceChildren();
+}
+syncPreferences();
+const guideDialog=$("guide-dialog"),settingsDialog=$("settings-dialog");
+function showDialog(dialog){if(typeof dialog.showModal==="function")dialog.showModal();}
+$("guide-button").addEventListener("click",()=>showDialog(guideDialog));
+$("academy-button").addEventListener("click",()=>showDialog(guideDialog));
+$("guide-close").addEventListener("click",()=>guideDialog.close());
+$("guide-done").addEventListener("click",()=>guideDialog.close());
+$("settings-button").addEventListener("click",()=>{syncPreferences();showDialog(settingsDialog);});
+$("settings-close").addEventListener("click",()=>settingsDialog.close());
+$("settings-done").addEventListener("click",()=>settingsDialog.close());
+for(const [id,key] of [["setting-sound","sound"],["setting-motion","motion"],["setting-notices","notices"]]){
+ $(id).addEventListener("change",event=>{preferences[key]=event.target.checked;savePreferences();syncPreferences();if(key==="sound"&&preferences.sound)playCue("launch");});
+}
+$("fullscreen-button").addEventListener("click",async()=>{
+ try{
+  if(document.fullscreenElement)await document.exitFullscreen();
+  else if(ui.field.requestFullscreen)await ui.field.requestFullscreen();
+  else toast("Trình duyệt chưa hỗ trợ chế độ toàn màn hình.");
+ }catch{toast("Không mở được toàn màn hình trên thiết bị này.");}
+});
 let toastTimeout;
 function toast(message){ui.toast.textContent=String(message);ui.toast.classList.remove("hidden");clearTimeout(toastTimeout);toastTimeout=setTimeout(()=>ui.toast.classList.add("hidden"),2300);}
 function send(data){if(state.socket?.readyState===WebSocket.OPEN){state.socket.send(JSON.stringify(data));return true;}return false;}
