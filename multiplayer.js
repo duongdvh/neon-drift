@@ -106,15 +106,30 @@ function handle(data){
  if(data.type==="room"){state.room=data;state.code=data.code;state.mode=data.mode;state.map=data.map;renderRoom();return;}
  if(data.type==="snapshot"){state.snapshot=data;state.latest=data;ui.overlay.classList.add("hidden");ui.results.classList.add("hidden");
    updateHud(data);return;}
- if(data.type==="results"){state.latest=null;state.snapshot=null;ui.results.classList.remove("hidden");ui.overlay.classList.add("hidden");
-   $("results-rematch").classList.toggle("hidden",state.room?.host!==state.id);
-   ui.resultsHeading.textContent=data.mode==="race"?"CRYSTAL RACE · KẾT QUẢ":"CO-OP · KẾT QUẢ";
-   ui.resultsBody.replaceChildren();
-   for(const [index,p] of (data.ranking||[]).entries()){
-     const line=document.createElement("p");line.textContent=(index+1)+". "+p.name+" · "+p.score.toLocaleString("vi-VN")+" điểm · "+p.lives+" mạng";ui.resultsBody.append(line);
-   }
-   toast("Trận đấu đã kết thúc");return;}
+ if(data.type==="results"){
+    state.latest=null;state.snapshot=null;ui.results.classList.remove("hidden");ui.overlay.classList.add("hidden");
+    $("results-rematch").classList.toggle("hidden",state.room?.host!==state.id);
+    ui.resultsHeading.textContent=data.mode==="storm"?"METEOR STORM · KẾT QUẢ":data.mode==="race"?"CRYSTAL RACE · KẾT QUẢ":"CO-OP · KẾT QUẢ";
+    ui.resultsBody.replaceChildren();
+    const team=document.createElement("p");team.className="match-summary";team.textContent="Tổng điểm đội: "+(data.teamScore||0).toLocaleString("vi-VN")+" · "+Math.round(data.elapsed||0)+" giây";ui.resultsBody.append(team);
+    for(const [index,p] of (data.ranking||[]).entries()){
+      const line=document.createElement("div");line.className="result-player"+(p.id===state.id?" is-self":"");
+      const rank=document.createElement("strong");rank.textContent="#"+(index+1)+" "+p.name;
+      const score=document.createElement("span");score.textContent=p.score.toLocaleString("vi-VN")+" pts · "+p.lives+"♥ · "+(p.crystals||0)+"◇ · "+(p.powerups||0)+" power-ups";
+      line.append(rank,score);ui.resultsBody.append(line);
+    }
+    const mine=(data.ranking||[]).find(p=>p.id===state.id);
+    if(mine&&data.matchId&&!profile.seen.includes(data.matchId)){
+      profile.matches++;profile.crystals+=mine.crystals||0;profile.bestStreak=Math.max(profile.bestStreak,mine.bestStreak||0);
+      if(data.mode==="storm")profile.storms++;
+      if(data.winners?.includes(state.id))profile.wins++;
+      profile.seen.push(data.matchId);profile.seen=profile.seen.slice(-40);
+      saveProfile();refreshProfile();
+    }
+    toast("Trận đấu đã kết thúc");return;
+  }
  if(data.type==="chat"){message(data.player||"Pilot",data.text||"");return;}
+ if(data.type==="emote"){message(data.player||"Pilot",data.text||"");if(data.id!==state.id)toast(data.player+": "+data.text);return;}
  if(data.type==="left"){resetLobby();return;}
 }
 function renderRoom(){
@@ -135,7 +150,11 @@ function renderRoom(){
  ui.start.disabled=r.players.length<2||!r.players.every(p=>p.ready);
  ui.status.textContent=r.state==="running"?"ĐANG BAY":r.state==="results"?"ĐÃ KẾT THÚC":"ĐANG TẬP HỢP";
  ui.mapLabel.textContent=MAPS[r.map]?.name.toUpperCase()||r.map;
- ui.modeLabel.textContent=r.mode==="race"?"RACE":"CO-OP";
+ ui.modeLabel.textContent=r.mode==="race"?"RACE":r.mode==="storm"?"STORM":"CO-OP";
+ document.querySelectorAll("[data-hull],[data-color]").forEach(button=>button.disabled=r.state!=="lobby");
+ if(mine&&(mine.hull!==state.hull||mine.color!==state.color)){
+    state.hull=HULLS.includes(mine.hull)?mine.hull:"swift";state.color=PALETTE.includes(mine.color)?mine.color:"#73f8e5";syncHangar();
+ }
  ui.field.style.setProperty("--accent",MAPS[r.map]?.accent||"#73f8e5");
  ui.overlay.classList.toggle("hidden",r.state==="running"||r.state==="results");
  if(r.state==="lobby"){ui.results.classList.add("hidden");ui.overlay.classList.remove("hidden");}
@@ -145,7 +164,18 @@ function updateHud(snap){
  ui.wave.textContent=String(snap.wave).padStart(2,"0");
  ui.score.textContent=snap.teamScore.toLocaleString("vi-VN");
  const own=snap.players.find(p=>p.id===state.id);
- if(own){state.ownX=own.x;state.dashReady=own.dash;ui.dash.textContent=own.dash>0?"DASH "+Math.ceil(own.dash)+"s":"⚡ DASH";}
+ if(own){
+    state.ownX=own.x;state.dashReady=own.dash;
+    ui.dash.textContent=own.dash>0?"DASH "+Math.ceil(own.dash)+"s":"⚡ DASH";
+    $("self-name").textContent=own.name;$("self-score").textContent=own.score.toLocaleString("vi-VN");
+    $("self-lives").textContent="♥".repeat(Math.max(0,own.lives))||"—";
+    $("self-streak").textContent="×"+(own.streak||0);
+    $("self-dash").textContent=own.dash>0?Math.ceil(own.dash)+"s":"SẴN SÀNG";
+    for(const [key,active,label] of [["shield",own.shield,"⬡ KHIÊN"],["overdrive",own.overdrive>0,"⚡ OVERDRIVE"],["magnet",own.magnet>0,"🧲 MAGNET"]]){
+      const el=$("power-"+key);el.classList.toggle("active",active);el.textContent=label+": "+(active?(key==="shield"?"ĐANG BẬT":Math.ceil(own[key])+"s"):"—");
+    }
+ }
+ if(performance.now()-state.lastBoardDraw>140){state.lastBoardDraw=performance.now();renderLiveRanking(snap.players);}
  ui.ping.textContent=snap.players.length+" PLAYERS · SYNCED";
 }
 function resetLobby(){
@@ -179,6 +209,21 @@ $("copy-invite").addEventListener("click",async()=>{
  const invite=location.origin+location.pathname+"?room="+encodeURIComponent(state.code);
  try{await navigator.clipboard.writeText(invite);toast("Đã sao chép link mời");}catch{toast("Link mời: "+invite);}
 });
+function renderLiveRanking(players){
+ const box=$("live-scores");box.replaceChildren();
+ const ranked=[...players].sort((a,b)=>state.room?.mode==="storm"?(b.lives-a.lives)||(b.score-a.score):b.score-a.score);
+ ranked.forEach((p,index)=>{
+  const row=document.createElement("div");row.className="live-score-row"+(p.id===state.id?" self":"");
+  const rank=document.createElement("span");rank.textContent=String(index+1).padStart(2,"0");
+  const label=document.createElement("span");label.className="live-player-name";
+  const dot=document.createElement("i");dot.style.background=p.color;
+  label.append(dot,document.createTextNode(p.name+(p.connected?"":" · OFFLINE")));
+  const score=document.createElement("strong");score.textContent=p.score.toLocaleString("vi-VN");
+  const lives=document.createElement("small");lives.textContent="♥"+p.lives;
+  row.append(rank,label,score,lives);box.append(row);
+ });
+}
+document.querySelectorAll("[data-emote]").forEach(button=>button.addEventListener("click",()=>send({action:"emote",key:button.dataset.emote})));
 $("chat-form").addEventListener("submit",event=>{event.preventDefault();const text=ui.chatText.value.trim().slice(0,100);if(text&&send({action:"chat",text})){ui.chatText.value="";}});
 const inputKeys=new Set();
 let holding=0;
