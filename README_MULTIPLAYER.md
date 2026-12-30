@@ -1,6 +1,24 @@
-# NEON DRIFT ONLINE · Fullstack Multiplayer 3.0
+# NEON DRIFT ONLINE · Fullstack Multiplayer 4.0
 
 <p align="right"><a href="./README_MULTIPLAYER.md">🇻🇳 Tiếng Việt</a> · <a href="./README_MULTIPLAYER.en.md">🇬🇧 English</a></p>
+
+## 🚀 Arena 4.0 — Immersive Player Experience
+
+Bản cập nhật ưu tiên trải nghiệm thực tế khi chơi cùng nhiều thiết bị. Giữ nguyên 6 bản đồ, 3 chế độ và cách chơi trong phòng 2–8 người.
+
+| Cơ chế | Cách hoạt động |
+|---|---|
+| **Nhiệm vụ đồng đội** | Riêng chế độ Co-op: mục tiêu là **6 + 4 × số người chơi** tinh thể. Thanh tiến trình hiển thị theo thời gian thực; khi đạt mốc, mỗi thành viên còn sống nhận **100 điểm** một lần từ server. |
+| **Beacon cứu trợ** | Khi một đồng đội Co-op mất hết mạng nhưng đội vẫn còn người sống, beacon cứu trợ xuất hiện theo chu kỳ; người còn sống nhặt để hồi sinh đồng đội với 1 mạng và 2,5 giây miễn nhiễm. Người cứu nhận 35 điểm. |
+| **Thông báo sự kiện trận** | Server gửi mã sự kiện: nhặt vật phẩm, cứu trợ, nhận sát thương, combo, Dash và đạt nhiệm vụ. Giao diện hiển thị dòng thông báo nổi, không lặp lại. |
+| **Âm thanh tùy chọn** | Các tín hiệu âm thanh đơn giản được tổng hợp bằng Web Audio; **tắt mặc định** để không gây khó chịu. Không cần nhạc/tệp âm thanh bên ngoài. |
+| **Kết nối rõ ràng** | Đo độ trễ WebSocket bằng ping/pong khoảng 7 giây một lần, hiển thị độ trễ tính bằng ms và trạng thái kết nối. |
+| **Chế độ quan sát** | Người hết mạng vẫn thấy trận và đồng đội, được thông báo về cơ chế hồi sinh. |
+| **Pilot Academy** | Hộp thoại hướng dẫn các bước vào phòng, điều khiển, vật phẩm, Co-op và kết quả; truy cập qua nút trên thanh điều hướng. |
+| **Cài đặt và toàn màn hình** | Bật/tắt âm thanh, hiệu ứng chuyển động, thông báo trong trận; tùy chọn lưu cục bộ. Có nút toàn màn hình khi trình duyệt hỗ trợ. |
+| **Báo cáo nâng cao** | Sau trận hiển thị số lần cứu đồng đội và trạng thái nhiệm vụ cùng thống kê từng phi công. |
+
+**Giới hạn:** Co-op rescue chỉ khả dụng khi **vẫn có ít nhất một phi công còn sống**; nếu toàn đội mất hết mạng thì trận kết thúc. Ping hiển thị chỉ là phép đo độ trễ từ client tới chính server, không phản ánh toàn bộ chất lượng Internet. Game hiện chưa có voice chat, matchmaking toàn cầu hoặc tài khoản đồng bộ nhiều máy.
 
 ## ✨ Bản cập nhật Arena 3.1 — Pilot Hangar & Powerups
 

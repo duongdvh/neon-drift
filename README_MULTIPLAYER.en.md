@@ -1,4 +1,22 @@
-# NEON DRIFT ONLINE · Fullstack Multiplayer 3.0
+# NEON DRIFT ONLINE · Fullstack Multiplayer 4.0
+
+## 🚀 Arena 4.0 — Immersive Player Experience
+
+An accessible, more communicative experience for the existing six maps, three modes and 2–8 player rooms.
+
+| Feature | Behaviour |
+|---|---|
+| **Co-op objectives** | Target **6 + 4 × current number of pilots** crystals; live progress bar; each connected surviving teammate receives a server-authoritative **100-point bonus** once. |
+| **Rescue beacon** | If a co-op pilot runs out of lives while teammates survive, a rescue beacon can appear; collecting it restores a teammate with one life, 2.5 seconds of immunity, and gives the rescuer 35 points. |
+| **Server event feed** | Bounded authoritative events for mission completion, damage, pickups, combos, rescue and dash; deduplicated, contextual floating feedback. |
+| **Opt-in audio** | Synthesized Web Audio sound effects, **off by default**, with no downloaded music files. |
+| **Connection diagnostics** | Approximately 7-second WebSocket ping/pong roundtrip and current connection quality status. |
+| **Spectator UX** | Eliminated pilots can keep watching and see that revival is possible. |
+| **Pilot Academy** | Accessible dialog explaining controls, teamwork, weapons/powerups and round results. |
+| **Player settings** | Persisted local choices for audio, motion and activity notices. Browser-permitted arena fullscreen button. |
+| **Post-match report** | Team objective completion and rescue counts with expanded individual results. |
+
+**Important limitations:** Rescuing teammates is only possible while at least one pilot is alive; an all-team wipe immediately ends the round. Roundtrip latency is to the single game server, not an end-to-end Internet quality guarantee. Global matchmaking, persistent cross-device accounts and voice chat are not implemented.
 
 ## ✨ Arena 3.1 — Pilot Hangar, More Maps and Powerups
 
