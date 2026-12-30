@@ -126,3 +126,6 @@ a{color:var(--cyan)}.skip{position:fixed;z-index:99;top:-80px;left:8px;backgroun
 /* Let multiplayer utility buttons stack cleanly on phones. */
 @media(max-width:680px){.nav{flex-wrap:wrap}.nav-actions{width:100%;justify-content:space-between}.nav-utility{flex:1}}
 @media(max-width:420px){.nav-actions .nav-link{font-size:9px}.nav-utility{min-width:65px}}
+
+.field:fullscreen{width:100vw;height:100vh;min-height:100vh;max-height:none;border-radius:0}
+.field:fullscreen canvas{width:100%;height:100%}

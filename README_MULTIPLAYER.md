@@ -8,7 +8,7 @@ Bản cập nhật ưu tiên trải nghiệm thực tế khi chơi cùng nhiều
 
 | Cơ chế | Cách hoạt động |
 |---|---|
-| **Nhiệm vụ đồng đội** | Riêng chế độ Co-op: mục tiêu là **6 + 4 × số người chơi** tinh thể. Thanh tiến trình hiển thị theo thời gian thực; khi đạt mốc, mỗi thành viên còn sống nhận **100 điểm** một lần từ server. |
+| **Nhiệm vụ đồng đội** | Riêng chế độ Co-op: mục tiêu là **6 + 2 × số người chơi** tinh thể. Thanh tiến trình hiển thị theo thời gian thực; khi đạt mốc, mỗi thành viên còn sống nhận **100 điểm** một lần từ server. |
 | **Beacon cứu trợ** | Khi một đồng đội Co-op mất hết mạng nhưng đội vẫn còn người sống, beacon cứu trợ xuất hiện theo chu kỳ; người còn sống nhặt để hồi sinh đồng đội với 1 mạng và 2,5 giây miễn nhiễm. Người cứu nhận 35 điểm. |
 | **Thông báo sự kiện trận** | Server gửi mã sự kiện: nhặt vật phẩm, cứu trợ, nhận sát thương, combo, Dash và đạt nhiệm vụ. Giao diện hiển thị dòng thông báo nổi, không lặp lại. |
 | **Âm thanh tùy chọn** | Các tín hiệu âm thanh đơn giản được tổng hợp bằng Web Audio; **tắt mặc định** để không gây khó chịu. Không cần nhạc/tệp âm thanh bên ngoài. |

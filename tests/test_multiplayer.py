@@ -117,7 +117,7 @@ class UnitArenaTests(unittest.TestCase):
         partner = mp.Pilot("b", "token2", "Wing", "#b49aff")
         room.players = {"a": leader, "b": partner}
         room.start()
-        self.assertEqual(room.mission_target, 14)
+        self.assertEqual(room.mission_target, 10)
         room.spawn_clock = -1000
         for i in range(15):
             room.entities = [{"id": i, "type": "crystal", "x": leader.x,

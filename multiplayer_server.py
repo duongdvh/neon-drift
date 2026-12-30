@@ -188,7 +188,7 @@ class Room:
         self.event_sequence = self.mission_crystals = 0
         self.rescue_last_spawn = 0
         self.mission_completed = False
-        self.mission_target = 6 + 4 * len(self.players) if self.mode == "coop" else 0
+        self.mission_target = 6 + 2 * len(self.players) if self.mode == "coop" else 0
         self.events.clear()
         self.entities.clear()
         self.completed = {}
@@ -214,7 +214,7 @@ class Room:
     def spawn(self):
         config = MAPS[self.map_id]
         roll = self.rng.random()
-        crystal_chance = 0.35 if self.map_id in ("frost", "canyon") else 0.24
+        crystal_chance = (0.35 if self.map_id in ("frost", "canyon") else 0.24) + (0.06 if self.mode == "coop" else 0)
         if roll < crystal_chance:
             kind = "crystal"
         elif roll < crystal_chance + 0.045 and self.elapsed > 10:

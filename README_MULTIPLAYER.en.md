@@ -6,7 +6,7 @@ An accessible, more communicative experience for the existing six maps, three mo
 
 | Feature | Behaviour |
 |---|---|
-| **Co-op objectives** | Target **6 + 4 × current number of pilots** crystals; live progress bar; each connected surviving teammate receives a server-authoritative **100-point bonus** once. |
+| **Co-op objectives** | Target **6 + 2 × current number of pilots** crystals; live progress bar; each connected surviving teammate receives a server-authoritative **100-point bonus** once. |
 | **Rescue beacon** | If a co-op pilot runs out of lives while teammates survive, a rescue beacon can appear; collecting it restores a teammate with one life, 2.5 seconds of immunity, and gives the rescuer 35 points. |
 | **Server event feed** | Bounded authoritative events for mission completion, damage, pickups, combos, rescue and dash; deduplicated, contextual floating feedback. |
 | **Opt-in audio** | Synthesized Web Audio sound effects, **off by default**, with no downloaded music files. |
