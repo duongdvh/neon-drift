@@ -55,6 +55,7 @@ function setPanels(which){
  for(const id of ["start","pause","results"])ui[id].classList.toggle("hidden",id!==which);
 }
 function selectStage(level){
+ if(state.phase==="playing"||state.phase==="paused"){toast("Hãy kết thúc hoặc thoát trận trước khi đổi màn.");return;}
  const n=clamp(Number(level)||1,1,LEVEL_COUNT);
  if(n>progress.unlocked)return;
  state.level=n;state.selectedWorld=stageInfo(n).worldIndex;
@@ -107,10 +108,10 @@ function upgradeView(){
   const desc=document.createElement("p");desc.textContent=up.desc;
   const tier=document.createElement("small");tier.textContent="CẤP "+level+" / "+up.max;
   copy.append(name,desc,tier);
-  const buy=document.createElement("button");buy.type="button";buy.disabled=price===null||progress.coins<price||state.phase==="playing";
+  const buy=document.createElement("button");buy.type="button";buy.disabled=price===null||progress.coins<price||state.phase==="playing"||state.phase==="paused";
   buy.textContent=price===null?"MAX":"◇ "+price;buy.setAttribute("aria-label","Nâng cấp "+up.name);
   buy.addEventListener("click",()=>{
-   if(state.phase==="playing"||price===null||progress.coins<price)return;
+   if(state.phase==="playing"||state.phase==="paused"||price===null||progress.coins<price)return;
    progress.coins-=price;progress.upgrades[up.id]++;write();sound(680,.15);upgradeView();toast("Đã nâng cấp "+up.name+"!");
   });
   card.append(icon,copy,buy);ui.upgrades.append(card);
