@@ -25,6 +25,7 @@ const ctx=ui.arena.getContext("2d");if(!ctx){ui.status.textContent="Trình duy�
 const state={socket:null,room:null,id:null,token:null,code:"",snapshot:null,latest:null,joining:false,manual:false,connected:false,mode:"coop",map:"nebula",
   lastEventId:0,lastMatchId:"",latency:null,pingNonce:"",pingSentAt:0,visualX:new Map(),particles:[],lastRenderAt:0,
   input:-999,lastSend:0,keys:new Set(),touch:0,pointer:null,ownX:320,dashReady:0,drawAt:0,reconnectTimer:null,
+  autoFire:true,manualFire:false,lastFireSent:null,
   color:"#73f8e5",hull:"swift",lastBoardDraw:0,lastEventId:0,lastMatchId:"",latency:null,pingNonce:"",pingSentAt:0,stars:Array.from({length:95},()=>({x:Math.random()*640,y:Math.random()*640,r:Math.random()*1.5+.5,drift:Math.random()*10+4}))};
 const parseParam=new URLSearchParams(location.search);
 if(parseParam.get("room"))ui.codeInput.value=parseParam.get("room").trim().toUpperCase().slice(0,6);
@@ -73,7 +74,7 @@ function playCue(kind){
  try{
   const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)return;
   audioContext??=new Audio();if(audioContext.state==="suspended")audioContext.resume();
-  const recipes={mission:[750,.22,"triangle"],rescue:[570,.26,"sine"],powerup:[640,.10,"sine"],damage:[160,.20,"sawtooth"],combo:[890,.10,"triangle"],dash:[370,.08,"square"],beacon:[470,.13,"sine"],launch:[670,.13,"triangle"]};
+  const recipes={mission:[750,.22,"triangle"],rescue:[570,.26,"sine"],powerup:[640,.10,"sine"],damage:[160,.20,"sawtooth"],combo:[890,.10,"triangle"],dash:[370,.08,"square"],beacon:[470,.13,"sine"],launch:[670,.13,"triangle"],kill:[810,.07,"triangle"],boss:[950,.25,"sine"],boss_spawn:[170,.31,"sawtooth"],nova:[220,.32,"sawtooth"]};
   const [frequency,duration,wave]=recipes[kind]||recipes.powerup;
   const oscillator=audioContext.createOscillator(),volume=audioContext.createGain(),now=audioContext.currentTime;
   oscillator.type=wave;oscillator.frequency.setValueAtTime(frequency,now);
@@ -138,18 +139,22 @@ function formatGameplayEvent(event){
  case "combo":return ["✦ "+who+" đạt combo ×"+event.streak,"good"];
  case "beacon":return ["✚ Beacon cứu trợ đang tới!","special"];
  case "dash":return ["⚡ "+who+" đã lướt né","good"];
+ case "kill":return ["✦ "+who+" hạ "+(event.enemy||"quái địch"),"good"];
+ case "boss_spawn":return ["⚠ TRÙM THIÊN HÀ ĐANG ĐẾN!","warning"];
+ case "boss":return ["👑 "+who+" đã hạ trùm!","special"];
+ case "nova":return ["✷ "+who+" kích hoạt bom NOVA!","special"];
  case "powerup":{
-  const names={shield:"Khiên",repair:"Repair",magnet:"Magnet",overdrive:"Overdrive"};
+  const names={shield:"Khiên",repair:"Repair",magnet:"Magnet",overdrive:"Overdrive",laser:"Laser nâng cấp",rapid:"Rapid Fire",nova:"NOVA"};
   return ["◇ "+who+" nhặt "+(names[event.item]||"vật phẩm"),"good"];
  }
  default:return ["Sự kiện trận đấu","good"];
  }
 }
 function sparkle(event,snap){
- if(reduce||!["mission","rescue","powerup","damage","combo"].includes(event.kind))return;
+ if(reduce||!["mission","rescue","powerup","damage","combo","kill","nova","boss"].includes(event.kind))return;
  const pilot=(snap.players||[]).find(p=>p.id===event.player);
  const origin={x:pilot?.x??320,y:pilot?.y??310};
- const colors={mission:"#7cffd5",rescue:"#91ffe1",powerup:"#ffc487",damage:"#ff8eaa",combo:"#b9a4ff"};
+ const colors={mission:"#7cffd5",rescue:"#91ffe1",powerup:"#ffc487",damage:"#ff8eaa",combo:"#b9a4ff",kill:"#ffcb80",nova:"#ff83ed",boss:"#ff94ab"};
  for(let i=0;i<(event.kind==="mission"?26:12);i++){
   const angle=Math.random()*Math.PI*2,speed=35+Math.random()*120;
   state.particles.push({x:origin.x,y:origin.y,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,
@@ -299,7 +304,16 @@ function updateHud(snap){
  if(own){
     $("spectator-banner").classList.toggle("hidden",own.lives>0||state.room?.state!=="running");
     ui.dash.disabled=own.lives<=0;
+    $("fire-button").disabled=own.lives<=0;
+    $("nova-button").disabled=own.lives<=0||own.nova<=0;
     state.ownX=own.x;state.dashReady=own.dash;
+    $("self-kills").textContent=own.kills||0;
+    $("self-weapon").textContent="LV."+(own.weapon||1);
+    $("power-laser").textContent="🔫 LASER: CẤP "+(own.weapon||1);
+    $("power-laser").classList.toggle("active",(own.weapon||1)>1);
+    $("power-rapid").textContent="⚡ RAPID: "+(own.rapid>0?Math.ceil(own.rapid)+"s":"—");
+    $("power-rapid").classList.toggle("active",own.rapid>0);
+    $("nova-button").textContent="✷ NOVA ×"+(own.nova||0);
     ui.dash.textContent=own.dash>0?"DASH "+Math.ceil(own.dash)+"s":"⚡ DASH";
     $("self-name").textContent=own.name;$("self-score").textContent=own.score.toLocaleString("vi-VN");
     $("self-lives").textContent="♥".repeat(Math.max(0,own.lives))||"—";
@@ -309,6 +323,11 @@ function updateHud(snap){
       const el=$("power-"+key);el.classList.toggle("active",active);el.textContent=label+": "+(active?(key==="shield"?"ĐANG BẬT":Math.ceil(own[key])+"s"):"—");
     }
  }
+ $("foes-count").textContent=String(snap.foes?.length||0);
+ const boss=(snap.foes||[]).find(e=>e.kind==="boss");
+ $("boss-count").textContent=boss?"ĐANG ĐẤU":"—";
+ $("mp-boss-hud").classList.toggle("hidden",!boss);
+ if(boss){$("mp-boss-fill").style.width=Math.max(0,boss.hp/boss.maxhp*100)+"%";$("mp-boss-health").textContent=Math.round(boss.hp/boss.maxhp*100)+"%";}
  if(performance.now()-state.lastBoardDraw>140){state.lastBoardDraw=performance.now();renderLiveRanking(snap.players);}
  if(state.latency===null)ui.ping.textContent="● "+snap.players.length+" NGƯỜI · ĐANG ĐO MẠNG";
 }
@@ -317,9 +336,11 @@ function resetLobby(){
  if(state.socket){state.socket.close(1000,"Left room");state.socket=null;}
  state.room=null;state.snapshot=null;state.latest=null;state.id=null;state.token=null;state.code="";
  state.lastEventId=0;state.lastMatchId="";state.latency=null;
+ state.lastFireSent=null;state.manualFire=false;
  state.visualX.clear();state.particles.length=0;
  $("objective-panel").classList.add("hidden");$("spectator-banner").classList.add("hidden");
  $("combat-events").replaceChildren();ui.dash.disabled=false;
+ $("mp-boss-hud").classList.add("hidden");
  ui.joinControls.classList.remove("hidden");ui.roomControls.classList.add("hidden");
  ui.chatText.disabled=ui.chatSend.disabled=true;
   document.querySelectorAll("[data-emote]").forEach(button=>button.disabled=true);
