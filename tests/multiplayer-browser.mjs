@@ -64,8 +64,10 @@ try {
     await host.locator("#nova-button").click();
     await host.waitForFunction(()=>document.querySelector("#nova-button").textContent.includes("×1"));
     await host.locator("#auto-shoot").uncheck();
-    await host.locator("#fire-button").dispatchEvent("pointerdown",{pointerId:9});
-    await host.locator("#fire-button").dispatchEvent("pointerup",{pointerId:9});
+    const fireBox=await host.locator("#fire-button").boundingBox();
+    assert.ok(fireBox);
+    await host.mouse.move(fireBox.x+fireBox.width/2,fireBox.y+fireBox.height/2);
+    await host.mouse.down();await host.waitForTimeout(160);await host.mouse.up();
     await host.locator("#auto-shoot").check();
     await host.waitForFunction(()=>document.querySelector("#ping").textContent.includes("ms"));
     assert.equal(await host.locator("#spectator-banner").isVisible(),false);
