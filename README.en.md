@@ -7,9 +7,9 @@
 <p align="center"><img src="docs/images/overview.svg" alt="Neon Drift game features illustration" width="880"></p>
 <p align="center"><sub>Feature concept illustration, not an actual gameplay screenshot. The game interface is available when running the app.</sub></p>
 
-## 🌐 Multiplayer Online 3.0
+## 🌐 Multiplayer Online 3.1
 
-Play with friends across devices: **up to 8 pilots per room**, **4 maps**, and **2 game modes**. [Fullstack Multiplayer Setup (English)](README_MULTIPLAYER.en.md) · [Tiếng Việt](README_MULTIPLAYER.md).
+Play with friends across devices: **up to 8 pilots per room**, **6 maps**, **3 game modes**, customizable ships, combo streaks and new powerups. [Fullstack Multiplayer Setup (English)](README_MULTIPLAYER.en.md) · [Tiếng Việt](README_MULTIPLAYER.md).
 
 Run `python -m pip install -r requirements.txt` then `python multiplayer_server.py`; open `/multiplayer.html`.
 

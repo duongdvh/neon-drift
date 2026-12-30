@@ -2,6 +2,20 @@
 
 <p align="right"><a href="./README_MULTIPLAYER.md">🇻🇳 Tiếng Việt</a> · <a href="./README_MULTIPLAYER.en.md">🇬🇧 English</a></p>
 
+## ✨ Bản cập nhật Arena 3.1 — Pilot Hangar & Powerups
+
+- **6 bản đồ:** Nebula Run, Solar Inferno, Frozen Orbit, Black Void, Crystal Canyon (nhiều tinh thể hơn), Cyber City (tốc độ cao).
+- **3 chế độ:** Co-op Survival (120 giây), Crystal Race (90 giây), Meteor Storm (75 giây, thiên thạch dày hơn; xếp theo mạng còn lại trước, sau đó là điểm).
+- **Pilot Hangar:** 3 hình dáng tàu Swift / Interceptor / Guardian và 8 màu. Đây chỉ là tùy chỉnh ngoại hình, không mang lợi thế về tốc độ hoặc sát thương. Lựa chọn được lưu tại trình duyệt và đồng bộ với phòng.
+- **Vật phẩm:** Shield chống một lần va chạm, Overdrive x2 điểm tinh thể trong 7 giây, Magnet hút tinh thể trong bán kính 85 đơn vị trong 9 giây, Repair hồi 1 mạng (tối đa 3).
+- **Combo:** nhặt liên tục trong 3 giây để tăng phần thưởng tinh thể; combo tối đa +20 điểm mỗi viên trước nhân đôi.
+- **Giao diện người chơi:** HUD cá nhân (điểm, mạng, combo, Dash); đồng hồ vật phẩm; bảng xếp hạng realtime; báo cáo sau trận (tinh thể, vật phẩm, mạng, điểm).
+- **Kết nối nhóm:** gửi 4 tín hiệu nhanh cho đồng đội, giới hạn mỗi 2,5 giây tránh spam.
+- **Hồ sơ:** số trận, TOP 1, tổng tinh thể, combo cao nhất và 4 huy hiệu. Lưu trong localStorage, không phải hồ sơ online có xác minh.
+- **Kiểm thử:** Python xác minh vật phẩm/khả năng thay đổi điểm và ngoại hình hợp lệ; Playwright xác minh Hangar, bảng xếp hạng, HUD và chat hai client trên 4 kích thước màn hình.
+
+> Dữ liệu phòng vẫn nằm trong RAM của một server và hồ sơ phi công nằm trên từng trình duyệt. Chưa có hệ thống tài khoản hay hạng đấu được xác minh. Server quyết định điểm trận multiplayer, không chấp nhận điểm gửi trực tiếp từ client.
+
 ## Tổng quan
 
 Neon Drift Online bổ sung chơi trực tuyến qua WebSocket trên cùng LAN hoặc server triển khai riêng. Trang game solo Arcade v2 vẫn được giữ ở \`/\`, trang multiplayer nằm tại \`/multiplayer.html\`.
