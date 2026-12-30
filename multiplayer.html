@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="vi">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#080e20">
+<meta name="description" content="Neon Drift Online — cùng bạn bè chinh phục bốn bản đồ arcade, tạo phòng, chơi Co-op và Crystal Race theo thời gian thực.">
+<title>Neon Drift Online · Multiplayer Arena</title><link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/multiplayer.css?v=1"><script src="/multiplayer.js?v=1" defer></script></head>
+<body>
+<a class="skip" href="#content">Bỏ qua điều hướng</a>
+<div class="aurora" aria-hidden="true"></div>
+<div class="shell" id="content">
+<header class="nav"><a href="/" class="brand"><span class="mark">N</span><span>NEON <em>DRIFT</em><small>ONLINE · ARCADE ARENA</small></span></a>
+<div class="nav-actions"><span class="network" id="network-status"><i></i> CHƯA KẾT NỐI</span><a class="nav-link" href="/">Chơi đơn</a><a class="nav-link" href="#guide">Hướng dẫn</a></div></header>
+<section class="intro"><div><p class="eyebrow">✦ MULTIPLAYER · SECTOR 07</p><h1>Fly together.<br><em>Survive forever.</em></h1><p>Mời bạn bè từ điện thoại hoặc máy tính, cùng né thiên thạch, tranh điểm pha lê và khám phá bốn bản đồ neon. Mỗi phòng hỗ trợ tối đa <strong>8 phi công</strong>.</p></div><div class="intro-stat"><strong>04</strong><span>BẢN ĐỒ</span><strong>08</strong><span>NGƯỜI / PHÒNG</span><strong>20</strong><span>TICK / GIÂY</span></div></section>
+<main class="layout">
+<section class="stage">
+<div class="stage-head"><div><p class="eyebrow">FLIGHT DECK</p><h2 id="arena-heading">Cửa sổ thiên hà</h2></div><div class="status-pill" id="game-status">ĐANG CHỜ PHÒNG</div></div>
+<div class="hud"><div><small>BẢN ĐỒ</small><strong id="hud-map">NEBULA RUN</strong></div><div><small>CHẾ ĐỘ</small><strong id="hud-mode">CO-OP</strong></div><div><small>THỜI GIAN</small><strong id="hud-time">02:00</strong></div><div><small>TỔNG ĐIỂM</small><strong id="hud-score">0</strong></div><div><small>WAVE</small><strong id="hud-wave">01</strong></div></div>
+<div class="field" id="field"><canvas id="arena" width="640" height="640" aria-label="Chiến trường multiplayer Neon Drift, điều khiển trái/phải với các phím mũi tên hoặc A/D"></canvas><div class="grid-overlay" aria-hidden="true"></div>
+<div class="welcome-overlay" id="welcome-overlay"><div class="planet-symbol">✦</div><p class="eyebrow">READY FOR TAKEOFF?</p><h2>Vũ trụ đang chờ<br>đồng đội của bạn.</h2><p>Tạo phòng mới hoặc nhập mã phòng để bắt đầu. Chơi đơn vẫn luôn có tại trang chính.</p><button type="button" id="focus-create" class="primary">TẠO PHÒNG MỚI →</button></div>
+<div class="in-game-overlay hidden" id="results-overlay"><p class="eyebrow">MISSION REPORT</p><h2 id="results-heading">Kết thúc chuyến bay</h2><div id="results-body"></div><button type="button" id="results-rematch" class="primary hidden">↻ CHƠI TRẬN TIẾP</button><button type="button" id="results-exit" class="primary">RỜI PHÒNG</button></div>
+<div id="toast" class="toast hidden" role="status" aria-live="polite"></div></div>
+<div class="field-foot"><span>◇ TINH THỂ <b>+ĐIỂM</b></span><span>⬡ KHIÊN <b>+1 LẦN</b></span><span>◈ THIÊN THẠCH <b>TRÁNH</b></span><span id="ping" class="ping">SYNCED</span></div>
+<div class="touchpad"><button type="button" id="move-left" aria-label="Di chuyển sang trái">◀</button><span>GIỮ NÚT HOẶC KÉO TRONG ĐẤU TRƯỜNG</span><button type="button" id="dash-button">⚡ DASH</button><button type="button" id="move-right" aria-label="Di chuyển sang phải">▶</button></div>
+</section>
+<aside class="sidebar">
+<section class="panel" id="lobby-panel"><div class="panel-heading"><div><p class="eyebrow">MATCHMAKING</p><h2>Phòng chơi chung</h2></div><span class="count" id="lobby-count">0/8</span></div>
+<div id="join-controls">
+<label class="field-label" for="pilot-name">Tên phi công</label><input id="pilot-name" maxlength="16" value="" placeholder="Nhập tên (tối đa 16 ký tự)" autocomplete="nickname">
+<div class="connect-actions"><button id="create-room" class="primary" type="button">+ TẠO PHÒNG</button></div>
+<label class="field-label" for="join-code">Hoặc tham gia bằng mã</label><div class="join-form"><input id="join-code" maxlength="6" placeholder="ABC234" autocomplete="off" autocapitalize="characters" spellcheck="false"><button id="join-room" type="button">VÀO PHÒNG</button></div>
+<p class="helper">Mã phòng riêng tư gồm 6 ký tự. Người chơi phải dùng chung địa chỉ server (IP LAN hoặc domain công khai).</p>
+</div>
+<div id="room-controls" class="hidden">
+<div class="invite-box"><div><small>MÃ PHÒNG</small><strong id="room-code">------</strong></div><button id="copy-invite" type="button">SAO CHÉP LINK</button></div>
+<p class="helper" id="room-description">Chia sẻ mã phòng với tối đa 7 người bạn.</p>
+<div class="select-row"><label for="map-select">Bản đồ</label><select id="map-select"><option value="nebula">🌌 Nebula Run</option><option value="inferno">☀️ Solar Inferno</option><option value="frost">❄️ Frozen Orbit</option><option value="void">🕳️ Black Void</option></select></div>
+<div class="select-row"><label for="mode-select">Kiểu đấu</label><select id="mode-select"><option value="coop">Co-op · sống sót cùng nhau</option><option value="race">Crystal Race · tranh điểm</option></select></div>
+<div class="players-title"><span>PHI CÔNG</span><span id="ready-count">0 sẵn sàng</span></div><div id="player-list" class="players"></div>
+<div class="lobby-buttons"><button id="ready-button" type="button">✓ SẴN SÀNG</button><button id="start-match" class="primary hidden" type="button">🚀 BẮT ĐẦU TRẬN</button><button id="leave-room" type="button">RỜI PHÒNG</button></div><p id="lobby-feedback" role="status" class="helper"></p></div>
+</section>
+<section class="panel"><div class="panel-heading"><div><p class="eyebrow">CREW COMMS</p><h2>Kênh liên lạc</h2></div><span class="online-dot">LIVE</span></div><div id="messages" class="messages" role="log" aria-live="polite" aria-label="Trò chuyện trong phòng"><p class="system-message">Kết nối phòng để chat cùng đồng đội.</p></div><form id="chat-form" class="chat-form"><input id="chat-text" maxlength="100" placeholder="Nhắn cho đồng đội..." disabled aria-label="Tin nhắn"><button id="chat-send" type="submit" disabled>GỬI</button></form></section>
+<section class="panel" id="guide"><div class="panel-heading"><div><p class="eyebrow">HOW TO PLAY</p><h2>Cẩm nang phi công</h2></div></div><div class="guide-lines"><p><b>01</b> Người 1 tạo phòng và chia sẻ link/mã.</p><p><b>02</b> Đồng đội nhập mã, mọi người nhấn <strong>Sẵn sàng</strong>.</p><p><b>03</b> Chủ phòng chọn bản đồ/chế độ rồi bắt đầu.</p><p><b>04</b> Dùng <kbd>←</kbd> <kbd>→</kbd>, <kbd>A</kbd> <kbd>D</kbd> hoặc cảm ứng. <kbd>Space</kbd> kích hoạt Dash sau 8 giây hồi.</p><p><b>05</b> Co-op có tổng điểm đội; Race xếp hạng cá nhân. Mỗi người có 3 mạng.</p></div></section>
+</aside>
+</main>
+<section class="maps-section" id="maps"><div class="section-head"><p class="eyebrow">EXPLORE THE UNIVERSE</p><h2>Bốn thiên hà. Bốn trải nghiệm.</h2></div><div class="map-grid"><article class="map-card nebula"><span>01 / BALANCED</span><div class="map-orb"></div><h3>Nebula Run</h3><p>Tinh vân xanh cân bằng, phù hợp mọi phi công.</p></article><article class="map-card inferno"><span>02 / FAST</span><div class="map-orb"></div><h3>Solar Inferno</h3><p>Vành đai mặt trời, thiên thạch nhanh và dày.</p></article><article class="map-card frost"><span>03 / RELAXED</span><div class="map-orb"></div><h3>Frozen Orbit</h3><p>Quỹ đạo băng, nhặt tinh thể dễ hơn một chút.</p></article><article class="map-card void"><span>04 / EXPERT</span><div class="map-orb"></div><h3>Black Void</h3><p>Vùng tối thách thức với mật độ vật cản lớn.</p></article></div></section>
+<footer><span>NEON DRIFT · ONLINE ARENA 3.0</span><span>CHƠI CÙNG BẠN BÈ · DỮ LIỆU PHÒNG LƯU TRÊN SERVER</span></footer>
+</div></body></html>

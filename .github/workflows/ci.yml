@@ -19,27 +19,37 @@ jobs:
         with:
           node-version: '22'
       - name: Validate JavaScript syntax
-        run: node --check game.js && node --check tests/browser-check.mjs
+        run: node --check game.js && node --check multiplayer.js && node --check tests/browser-check.mjs && node --check tests/multiplayer-browser.mjs
+      - name: Install backend dependencies
+        run: pip install -r requirements.txt
       - name: Python API and score tests
         run: python -m unittest discover -s tests -p 'test_*.py' -v
+      - name: Validate container packaging
+        run: |
+          docker compose config --quiet
+          docker build --tag neon-drift:ci .
       - name: Install Playwright and Chromium
         run: |
           npm install --no-save playwright@1.58.2
           npx playwright install --with-deps chromium
       - name: Start local game server
         run: |
-          NEON_DB_PATH="$RUNNER_TEMP/neon-drift-ci.sqlite3" python server.py > "$RUNNER_TEMP/neon-server.log" 2>&1 &
+          NEON_DB_PATH="$RUNNER_TEMP/neon-drift-ci.sqlite3" python multiplayer_server.py > "$RUNNER_TEMP/neon-server.log" 2>&1 &
           for n in $(seq 1 40); do curl -fsS http://127.0.0.1:8000/api/health && exit 0; sleep 1; done
           cat "$RUNNER_TEMP/neon-server.log"
           exit 1
       - name: Four-viewport browser gameplay smoke
         run: node tests/browser-check.mjs
+      - name: Multiplayer two-client browser smoke across four viewports
+        run: node tests/multiplayer-browser.mjs
       - name: Capture desktop screenshot
         if: success()
         run: |
-          node -e 'const {chromium}=require("playwright");(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:1440,height:900}});await p.goto("http://127.0.0.1:8000");await p.screenshot({path:"neon-drift-v2.png",fullPage:true});await b.close()})()'
+          node -e 'const {chromium}=require("playwright");(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:1440,height:900}});await p.goto("http://127.0.0.1:8000");await p.screenshot({path:"neon-drift-v2.png",fullPage:true});await p.goto("http://127.0.0.1:8000/multiplayer.html");await p.screenshot({path:"neon-drift-online.png",fullPage:true});await b.close()})()'
       - uses: actions/upload-artifact@v4
         if: success()
         with:
           name: neon-drift-v2-screenshot
-          path: neon-drift-v2.png
+          path: |
+            neon-drift-v2.png
+            neon-drift-online.png

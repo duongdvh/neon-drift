@@ -1,0 +1,15 @@
+services:
+  neon-drift:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      HOST: 0.0.0.0
+      PORT: 8000
+      NEON_DB_PATH: /data/neon_drift.sqlite3
+    volumes:
+      - neon-data:/data
+    restart: unless-stopped
+    init: true
+volumes:
+  neon-data:
