@@ -19,6 +19,7 @@ from pathlib import Path
 
 from aiohttp import WSMsgType, web
 from server import ROOT, connect_db
+from shooter_multiplayer import start_shooter, advance_shooter, spawn_foe, nova as trigger_nova, public_shooter
 
 MAPS = {
     "nebula": {"title": "Nebula Run", "accent": "#73f8e5", "hazard": 1.0, "pace": 1.0, "description": "Vành đai tinh vân xanh, cân bằng."},
@@ -88,6 +89,13 @@ class Pilot:
     magnet_until: float = 0
     rescues: int = 0
     mission_bonus: int = 0
+    firing: bool = False
+    shoot_cooldown: float = 0
+    weapon_level: int = 1
+    rapid_until: float = 0
+    nova: int = 2
+    kills: int = 0
+    boss_kills: int = 0
     last_emote: float = 0
     last_chat: float = 0
     last_seen: float = field(default_factory=time.monotonic)
@@ -119,6 +127,12 @@ class Room:
     rescue_last_spawn: float = 0
     event_sequence: int = 0
     events: list = field(default_factory=list)
+    foes: list = field(default_factory=list)
+    shots: list = field(default_factory=list)
+    enemy_spawn_timer: float = 0
+    boss_stages: set = field(default_factory=set)
+    foe_counter: int = 0
+    enemy_kills: int = 0
 
     def public(self):
         return {
@@ -134,7 +148,9 @@ class Room:
                 "connected": p.connected, "lives": p.lives, "score": p.score,
                 "shield": p.shield, "crystals": p.crystals, "dashes": p.dashes,
                 "powerups": p.powerups, "hits": p.hits, "bestStreak": p.best_streak,
-                "rescues": p.rescues, "missionBonus": p.mission_bonus}
+                "rescues": p.rescues, "missionBonus": p.mission_bonus,
+                "kills": p.kills, "weapon": p.weapon_level,
+                "nova": p.nova, "rapid": max(0, p.rapid_until)}
 
     def emit(self, kind, player=None, **fields):
         """Server-originated, bounded gameplay events sent with snapshots."""
@@ -167,6 +183,7 @@ class Room:
             "remaining": max(0, round(MODES[self.mode]["duration"] - self.elapsed, 1)),
             "wave": 1 + int(self.elapsed // 30),
             "teamScore": sum(p.score for p in self.players.values()),
+            **public_shooter(self),
             "objective": {"current": self.mission_crystals, "target": self.mission_target,
                           "completed": self.mission_completed, "bonus": 100} if self.mode == "coop" else None,
             "events": list(self.events),
@@ -174,7 +191,8 @@ class Room:
                          "invulnerable": p.invulnerable > 0, "dash": round(p.dash_cooldown, 1),
                          "overdrive": round(max(0, p.overdrive_until - self.elapsed), 1),
                          "magnet": round(max(0, p.magnet_until - self.elapsed), 1),
-                         "streak": p.streak}
+                         "streak": p.streak,
+                         "rapid": round(max(0,p.rapid_until-self.elapsed),1)}
                         for p in self.players.values()],
             "entities": [{k: v for k, v in e.items() if k in ("id", "type", "x", "y", "r")}
                          for e in self.entities],
@@ -207,6 +225,7 @@ class Room:
             p.last_crystal = -100
             p.overdrive_until = p.magnet_until = 0
             p.ready = False
+        start_shooter(self)
         self.started_at = time.monotonic()
         self.last_activity = self.started_at
         self.emit("launch", label=MODES[self.mode]["title"])
@@ -320,6 +339,18 @@ class Room:
                     p.magnet_until = self.elapsed + 9
                     p.powerups += 1
                     self.emit("powerup", p, item="magnet")
+                elif kind == "laser":
+                    p.weapon_level = min(4, p.weapon_level+1)
+                    p.powerups += 1
+                    self.emit("powerup", p, item="laser")
+                elif kind == "rapid":
+                    p.rapid_until = self.elapsed + 9
+                    p.powerups += 1
+                    self.emit("powerup", p, item="rapid")
+                elif kind == "nova":
+                    p.nova = min(4, p.nova+1)
+                    p.powerups += 1
+                    self.emit("powerup", p, item="nova")
                 elif kind == "revive":
                     teammate = next((q for q in self.players.values()
                                      if q.id != p.id and q.connected and q.lives <= 0), None)
@@ -348,6 +379,7 @@ class Room:
                     p.invulnerable = 1.5
                 self.entities.remove(entity)
                 break
+        advance_shooter(self, dt)
         if self.elapsed >= MODES[self.mode]["duration"] or not any(p.connected and p.lives > 0 for p in self.players.values()):
             self.finish()
             return True
@@ -358,6 +390,8 @@ class Room:
         self.elapsed = 0
         self.spawn_clock = 0
         self.entities.clear()
+        self.foes.clear()
+        self.shots.clear()
         self.completed = {}
         self.events.clear()
         self.mission_crystals = self.mission_target = 0
@@ -371,6 +405,11 @@ class Room:
             pilot.score = 0
             pilot.crystals = pilot.hits = pilot.powerups = pilot.dashes = 0
             pilot.rescues = pilot.mission_bonus = 0
+            pilot.kills = pilot.boss_kills = 0
+            pilot.weapon_level = 1
+            pilot.nova = 2
+            pilot.firing = False
+            pilot.rapid_until = 0
             pilot.overdrive_until = pilot.magnet_until = 0
             pilot.streak = pilot.best_streak = 0
         self.last_activity = time.monotonic()
@@ -388,6 +427,8 @@ class Room:
             "teamScore": sum(p.score for p in self.players.values()), "elapsed": round(self.elapsed, 2),
             "objectiveComplete": self.mission_completed,
             "rescues": sum(p.rescues for p in self.players.values()),
+            "enemyKills": self.enemy_kills,
+            "bossKills": sum(p.boss_kills for p in self.players.values()),
             "winners": winners,
             "ranking": [{**self.player_public(p)} for p in ranking],
         }
@@ -435,6 +476,7 @@ class GameHub:
             player.connected = False
             player.ws = None
             player.direction = 0
+            player.firing = False
             player.last_seen = time.monotonic()
             room.last_activity = time.monotonic()
             if room.state == "lobby":
@@ -577,6 +619,10 @@ class GameHub:
                     if type(direction) not in (int, float) or not math.isfinite(direction):
                         continue
                     player.direction = max(-1, min(1, float(direction)))
+                elif action == "shoot" and room.state == "running":
+                    player.firing = data.get("active") is True and player.lives > 0
+                elif action == "nova" and room.state == "running":
+                    trigger_nova(room, player)
                 elif action == "dash" and room.state == "running" and player.lives > 0:
                     if player.dash_cooldown <= 0:
                         direction = 1 if player.direction > 0 else -1 if player.direction < 0 else (1 if player.x < WIDTH / 2 else -1)
@@ -662,7 +708,7 @@ async def post_scores(request):
 
 async def health(request):
     hub = request.app["hub"]
-    return web.json_response({"status": "ok", "version": "4.0", "rooms": len(hub.rooms), "players": sum(len(r.players) for r in hub.rooms.values())})
+    return web.json_response({"status": "ok", "version": "5.0", "rooms": len(hub.rooms), "players": sum(len(r.players) for r in hub.rooms.values())})
 
 
 async def maps(request):
@@ -676,7 +722,8 @@ async def static_multiplayer_redirect(request):
 
 async def static(request):
     path = request.match_info.get("name", "index.html")
-    if path not in {"index.html", "multiplayer.html", "game.js", "style.css", "multiplayer.js",
+    if path not in {"index.html", "multiplayer.html", "campaign.html", "campaign.js", "campaign.css",
+                    "shooter-core.mjs", "game.js", "style.css", "multiplayer.js",
                     "multiplayer.css", "favicon.svg"}:
         raise web.HTTPNotFound()
     return web.FileResponse(ROOT / path, headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "public, max-age=60"})

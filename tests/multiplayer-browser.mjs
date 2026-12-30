@@ -28,7 +28,7 @@ try {
     assert.equal(await host.evaluate(()=>JSON.parse(localStorage.getItem("neon-experience-v1")).sound),true);
     assert.equal(await host.locator(".ship-choice").count(),3);
     assert.equal(await host.locator(".color-choice").count(),8);
-    assert.equal(await host.locator(".power-tag").count(),3);
+    assert.equal(await host.locator(".power-tag").count(),5);
     assert.equal(await host.locator(".pilot-badges span").count(),4);
     assert.equal(await host.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,"Host horizontal overflow "+size.width);
     await host.locator("#pilot-name").fill("Captain");
@@ -53,9 +53,22 @@ try {
     await guest.locator("#ready-button").click();
     await host.locator("#start-match").waitFor();
     await host.locator("#start-match").click();
+    assert.equal(await host.locator("#fire-button").isVisible(),true);
+    assert.equal(await host.locator("#nova-button").isVisible(),true);
+    assert.equal(await host.locator("#auto-shoot").isChecked(),true);
     await host.waitForFunction(()=>document.querySelector("#game-status").textContent.includes("ĐANG BAY"),{timeout:8000});
     await guest.waitForFunction(()=>document.querySelector("#game-status").textContent.includes("ĐANG BAY"),{timeout:8000});
     await host.waitForTimeout(650);
+    await host.waitForFunction(()=>document.querySelector("#self-weapon").textContent.includes("LV."));
+    assert.equal(await host.locator("#mp-boss-hud").count(),1);
+    await host.locator("#nova-button").click();
+    await host.waitForFunction(()=>document.querySelector("#nova-button").textContent.includes("×1"));
+    await host.locator("#auto-shoot").uncheck();
+    const fireBox=await host.locator("#fire-button").boundingBox();
+    assert.ok(fireBox);
+    await host.mouse.move(fireBox.x+fireBox.width/2,fireBox.y+fireBox.height/2);
+    await host.mouse.down();await host.waitForTimeout(160);await host.mouse.up();
+    await host.locator("#auto-shoot").check();
     await host.waitForFunction(()=>document.querySelector("#ping").textContent.includes("ms"));
     assert.equal(await host.locator("#spectator-banner").isVisible(),false);
     if(size.width>=800){
