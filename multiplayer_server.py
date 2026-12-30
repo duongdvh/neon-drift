@@ -212,6 +212,20 @@ class Room:
             return True
         return False
 
+    def reset_to_lobby(self):
+        self.state = "lobby"
+        self.elapsed = 0
+        self.spawn_clock = 0
+        self.entities.clear()
+        self.completed = {}
+        for pilot in self.players.values():
+            pilot.ready = False
+            pilot.direction = 0
+            pilot.lives = 3
+            pilot.shield = False
+            pilot.score = 0
+        self.last_activity = time.monotonic()
+
     def finish(self):
         self.state = "results"
         ranking = sorted(self.players.values(), key=lambda p: (-p.score, -p.lives, p.name))
@@ -371,6 +385,12 @@ class GameHub:
                         room.start()
                         await room.broadcast(room.public())
                         room.task = asyncio.create_task(self.room_tick(room))
+                elif action == "reset" and room.state == "results":
+                    if room.host != player.id:
+                        await error("Chỉ chủ phòng được tạo trận mới")
+                    else:
+                        room.reset_to_lobby()
+                        await room.broadcast(room.public())
                 elif action == "input" and room.state == "running":
                     direction = data.get("direction", 0)
                     if type(direction) not in (int, float) or not math.isfinite(direction):

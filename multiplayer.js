@@ -71,6 +71,7 @@ function handle(data){
  if(data.type==="snapshot"){state.snapshot=data;state.latest=data;ui.overlay.classList.add("hidden");ui.results.classList.add("hidden");
    updateHud(data);return;}
  if(data.type==="results"){state.latest=null;state.snapshot=null;ui.results.classList.remove("hidden");ui.overlay.classList.add("hidden");
+   $("results-rematch").classList.toggle("hidden",state.room?.host!==state.id);
    ui.resultsHeading.textContent=data.mode==="race"?"CRYSTAL RACE · KẾT QUẢ":"CO-OP · KẾT QUẢ";
    ui.resultsBody.replaceChildren();
    for(const [index,p] of (data.ranking||[]).entries()){
@@ -135,6 +136,7 @@ ui.ready.addEventListener("click",()=>{const own=state.room?.players.find(p=>p.i
 ui.start.addEventListener("click",()=>send({action:"start"}));
 $("leave-room").addEventListener("click",()=>{send({action:"leave"});resetLobby();});
 $("results-exit").addEventListener("click",()=>{send({action:"leave"});resetLobby();});
+$("results-rematch").addEventListener("click",()=>send({action:"reset"}));
 $("copy-invite").addEventListener("click",async()=>{
  const invite=location.origin+location.pathname+"?room="+encodeURIComponent(state.code);
  try{await navigator.clipboard.writeText(invite);toast("Đã sao chép link mời");}catch{toast("Link mời: "+invite);}

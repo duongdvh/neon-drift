@@ -48,6 +48,9 @@ class UnitArenaTests(unittest.TestCase):
         room.advance(.05)
         self.assertEqual(room.state, "results")
         self.assertEqual(len(room.completed["ranking"]), 2)
+        room.reset_to_lobby()
+        self.assertEqual(room.state, "lobby")
+        self.assertFalse(any(p.ready for p in room.players.values()))
 
     def test_room_capacity_and_public_data(self):
         room = mp.Room("ABC234", "a")
