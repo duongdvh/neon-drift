@@ -14,16 +14,51 @@ const MAPS={
 nebula:{name:"Nebula Run",accent:"#73f8e5",color:"#18314e",stars:"#90eade"},
 inferno:{name:"Solar Inferno",accent:"#ff9b69",color:"#4c213b",stars:"#ffbb91"},
 frost:{name:"Frozen Orbit",accent:"#a5c8ff",color:"#183c59",stars:"#c8e5ff"},
-void:{name:"Black Void",accent:"#b499ff",color:"#292044",stars:"#d4bfff"}
+void:{name:"Black Void",accent:"#b499ff",color:"#292044",stars:"#d4bfff"},
+canyon:{name:"Crystal Canyon",accent:"#f8be7a",color:"#583a2e",stars:"#ffdea9"},
+cyber:{name:"Cyber City",accent:"#65d7ff",color:"#142b4b",stars:"#a2eaff"}
 };
-const MODES={coop:"CO-OP SURVIVAL",race:"CRYSTAL RACE"};
+const MODES={coop:"CO-OP SURVIVAL",race:"CRYSTAL RACE",storm:"METEOR STORM"};
+const PALETTE=["#73f8e5","#b49aff","#ffbb78","#ff77ba","#8fb9ff","#c3ff88","#fa8a88","#94e9ff"];
+const HULLS=["swift","interceptor","guardian"];
 const ctx=ui.arena.getContext("2d");if(!ctx){ui.status.textContent="Trình duyệt không hỗ trợ Canvas 2D";return;}
 const state={socket:null,room:null,id:null,token:null,code:"",snapshot:null,latest:null,joining:false,manual:false,connected:false,mode:"coop",map:"nebula",
   input:-999,lastSend:0,keys:new Set(),touch:0,pointer:null,ownX:320,dashReady:0,drawAt:0,reconnectTimer:null,
-  stars:Array.from({length:95},()=>({x:Math.random()*640,y:Math.random()*640,r:Math.random()*1.5+.5,drift:Math.random()*10+4}))};
+  color:"#73f8e5",hull:"swift",lastBoardDraw:0,stars:Array.from({length:95},()=>({x:Math.random()*640,y:Math.random()*640,r:Math.random()*1.5+.5,drift:Math.random()*10+4}))};
 const parseParam=new URLSearchParams(location.search);
 if(parseParam.get("room"))ui.codeInput.value=parseParam.get("room").trim().toUpperCase().slice(0,6);
-try{ui.pilot.value=localStorage.getItem("neon-pilot-name")||"";}catch{}
+try{
+ ui.pilot.value=localStorage.getItem("neon-pilot-name")||"";
+ const prefs=JSON.parse(localStorage.getItem("neon-hangar-v1")||"{}");
+ if(PALETTE.includes(prefs.color))state.color=prefs.color;
+ if(HULLS.includes(prefs.hull))state.hull=prefs.hull;
+}catch{}
+let profile;
+try{profile=JSON.parse(localStorage.getItem("neon-pilot-progress-v1")||"{}");}catch{profile={};}
+profile={matches:Math.max(0,Number(profile?.matches)||0),wins:Math.max(0,Number(profile?.wins)||0),crystals:Math.max(0,Number(profile?.crystals)||0),bestStreak:Math.max(0,Number(profile?.bestStreak)||0),storms:Math.max(0,Number(profile?.storms)||0),seen:Array.isArray(profile?.seen)?profile.seen:[]};
+function refreshProfile(){
+ $("record-matches").textContent=profile.matches;
+ $("record-wins").textContent=profile.wins;
+ $("record-crystals").textContent=profile.crystals;
+ $("record-best-streak").textContent=profile.bestStreak;
+ const earned=[profile.matches>=1,profile.crystals>=30,profile.storms>=1,profile.wins>=1];
+ [...$("pilot-badges").children].forEach((badge,index)=>{badge.classList.toggle("locked",!earned[index]);badge.classList.toggle("earned",earned[index]);badge.textContent=(earned[index]?"🏅 ":"🔒 ")+["First Flight","Crystal Ace","Storm Runner","Champion"][index];});
+}
+function saveProfile(){try{localStorage.setItem("neon-pilot-progress-v1",JSON.stringify(profile));}catch{}}
+function syncHangar(){
+ document.querySelectorAll("[data-hull]").forEach(button=>{const on=button.dataset.hull===state.hull;button.classList.toggle("selected",on);button.setAttribute("aria-pressed",String(on));});
+ document.querySelectorAll("[data-color]").forEach(button=>{const on=button.dataset.color===state.color;button.classList.toggle("selected",on);button.setAttribute("aria-pressed",String(on));});
+}
+function updateHangar(hull,color){
+ if(HULLS.includes(hull))state.hull=hull;
+ if(PALETTE.includes(color))state.color=color;
+ try{localStorage.setItem("neon-hangar-v1",JSON.stringify({hull:state.hull,color:state.color}));}catch{}
+ syncHangar();
+ if(state.room?.state==="lobby")send({action:"cosmetic",hull:state.hull,color:state.color});
+}
+refreshProfile();syncHangar();
+document.querySelectorAll("[data-hull]").forEach(button=>button.addEventListener("click",()=>updateHangar(button.dataset.hull,null)));
+document.querySelectorAll("[data-color]").forEach(button=>button.addEventListener("click",()=>updateHangar(null,button.dataset.color)));
 const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
 let toastTimeout;
 function toast(message){ui.toast.textContent=String(message);ui.toast.classList.remove("hidden");clearTimeout(toastTimeout);toastTimeout=setTimeout(()=>ui.toast.classList.add("hidden"),2300);}
@@ -38,7 +73,7 @@ function connect(action,code="",token=""){
  const name=(ui.pilot.value.trim()||"Pilot").slice(0,16);ui.pilot.value=name;
  const scheme=location.protocol==="https:"?"wss:":"ws:";
  const ws=new WebSocket(scheme+"//"+location.host+"/ws");state.socket=ws;
- ws.addEventListener("open",()=>{state.joining=false;setOnline(true);send({action,code,name,token});});
+ ws.addEventListener("open",()=>{state.joining=false;setOnline(true);send({action,code,name,token,color:state.color,hull:state.hull});});
  ws.addEventListener("message",event=>{let data;try{data=JSON.parse(event.data);}catch{return;}handle(data);});
  ws.addEventListener("error",()=>{state.joining=false;toast("Không kết nối được server. Chạy python multiplayer_server.py");});
  ws.addEventListener("close",()=>{
@@ -63,6 +98,7 @@ function handle(data){
    history.replaceState(null,"",location.pathname+"?room="+encodeURIComponent(state.code));
    ui.joinControls.classList.add("hidden");ui.roomControls.classList.remove("hidden");
    ui.chatText.disabled=ui.chatSend.disabled=false;
+   document.querySelectorAll("[data-emote]").forEach(button=>button.disabled=false);
    announce("Đã vào phòng "+state.code+". Chia sẻ mã cho bạn bè.");
    renderRoom();
    return;
@@ -118,6 +154,8 @@ function resetLobby(){
  state.room=null;state.snapshot=null;state.latest=null;state.id=null;state.token=null;state.code="";
  ui.joinControls.classList.remove("hidden");ui.roomControls.classList.add("hidden");
  ui.chatText.disabled=ui.chatSend.disabled=true;
+  document.querySelectorAll("[data-emote]").forEach(button=>button.disabled=true);
+  document.querySelectorAll("[data-hull],[data-color]").forEach(button=>button.disabled=false);
  ui.overlay.classList.remove("hidden");ui.results.classList.add("hidden");ui.status.textContent="ĐANG CHỜ PHÒNG";
  history.replaceState(null,"",location.pathname);setOnline(false);ui.chat.replaceChildren();announce("Kết nối phòng để chat cùng đồng đội.");
 }
