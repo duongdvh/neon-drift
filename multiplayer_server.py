@@ -389,9 +389,11 @@ class GameHub:
                                 continue
                             room = self.rooms[code]
                             if room.state == "results":
-                                await error("Phòng đã kết thúc trận. Vui lòng tạo phòng mới.")
-                                room = None
-                                continue
+                                token = data.get("token")
+                                if not any(isinstance(token, str) and secrets.compare_digest(token, p.token) for p in room.players.values()):
+                                    await error("Trận đã kết thúc. Chủ phòng cần chọn chơi lại.")
+                                    room = None
+                                    continue
                             token = data.get("token")
                             existing = next((p for p in room.players.values()
                                              if isinstance(token, str) and secrets.compare_digest(token, p.token)), None)
@@ -409,8 +411,9 @@ class GameHub:
                             pid = secrets.token_hex(5)
                             player = Pilot(id=pid, token=secrets.token_urlsafe(24),
                                            name=sanitize_name(data.get("name")),
-                                           color=["#73f8e5", "#b49aff", "#ffbb78", "#ff77ba",
-                                                  "#8fb9ff", "#c3ff88", "#fa8a88", "#94e9ff"][len(room.players) % 8])
+                                           color=data["color"] if isinstance(data.get("color"), str) and data["color"] in SHIP_COLORS else
+                                             ["#73f8e5", "#b49aff", "#ffbb78", "#ff77ba", "#8fb9ff", "#c3ff88", "#fa8a88", "#94e9ff"][len(room.players) % 8],
+                                           hull=data["hull"] if isinstance(data.get("hull"), str) and data["hull"] in HULLS else "swift")
                             room.players[pid] = player
                         player.connected = True
                         player.ws = ws
@@ -418,10 +421,13 @@ class GameHub:
                         if not room.host:
                             room.host = player.id
                     await ws.send_json({"type": "welcome", "id": player.id, "token": player.token,
-                                        "room": room.public(), "maps": MAPS, "modes": MODES})
+                                        "room": room.public(), "maps": MAPS, "modes": MODES,
+                                        "hulls": sorted(HULLS), "colors": sorted(SHIP_COLORS)})
                     await room.broadcast(room.public())
                     if room.state == "running":
                         await ws.send_json(room.snapshot())
+                    if room.state == "results" and room.completed:
+                        await ws.send_json(room.completed)
                     continue
                 if room is None or player is None:
                     await error("Tạo hoặc tham gia phòng trước")
@@ -438,9 +444,9 @@ class GameHub:
                     player.ready = bool(data.get("value"))
                     await room.broadcast(room.public())
                 elif action == "configure" and room.state == "lobby" and room.host == player.id:
-                    if data.get("map") in MAPS:
+                    if isinstance(data.get("map"), str) and data["map"] in MAPS:
                         room.map_id = data["map"]
-                    if data.get("mode") in MODES:
+                    if isinstance(data.get("mode"), str) and data["mode"] in MODES:
                         room.mode = data["mode"]
                     await room.broadcast(room.public())
                 elif action == "start" and room.state == "lobby":
@@ -458,6 +464,19 @@ class GameHub:
                     else:
                         room.reset_to_lobby()
                         await room.broadcast(room.public())
+                elif action == "cosmetic" and room.state == "lobby":
+                    color = data.get("color")
+                    hull = data.get("hull")
+                    if isinstance(color, str) and color in SHIP_COLORS:
+                        player.color = color
+                    if isinstance(hull, str) and hull in HULLS:
+                        player.hull = hull
+                    await room.broadcast(room.public())
+                elif action == "emote" and now - player.last_emote >= 2.5:
+                    key = data.get("key")
+                    if isinstance(key, str) and key in EMOTES:
+                        player.last_emote = now
+                        await room.broadcast({"type": "emote", "id": player.id, "player": player.name, "text": EMOTES[key]})
                 elif action == "input" and room.state == "running":
                     direction = data.get("direction", 0)
                     if type(direction) not in (int, float) or not math.isfinite(direction):
@@ -469,6 +488,7 @@ class GameHub:
                         player.x = max(18, min(WIDTH - 18, player.x + direction * 95))
                         player.invulnerable = max(player.invulnerable, .5)
                         player.dash_cooldown = 8
+                        player.dashes += 1
                 elif action == "chat" and now - player.last_chat >= 1.5:
                     message = sanitize_chat(data.get("text"))
                     if message:
@@ -546,11 +566,12 @@ async def post_scores(request):
 
 async def health(request):
     hub = request.app["hub"]
-    return web.json_response({"status": "ok", "version": "3.0", "rooms": len(hub.rooms), "players": sum(len(r.players) for r in hub.rooms.values())})
+    return web.json_response({"status": "ok", "version": "3.1", "rooms": len(hub.rooms), "players": sum(len(r.players) for r in hub.rooms.values())})
 
 
 async def maps(request):
-    return web.json_response({"maps": MAPS, "modes": MODES, "roomLimit": MAX_ROOMS, "playerLimit": MAX_PLAYERS})
+    return web.json_response({"maps": MAPS, "modes": MODES, "hulls": sorted(HULLS),
+                              "colors": sorted(SHIP_COLORS), "roomLimit": MAX_ROOMS, "playerLimit": MAX_PLAYERS})
 
 
 async def static_multiplayer_redirect(request):
