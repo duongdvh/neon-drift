@@ -279,15 +279,42 @@ function render(now){
  for(let col=-8;col<=8;col++){ctx.beginPath();ctx.moveTo(320+col*3,190);ctx.lineTo(320+col*80,640);ctx.stroke();}
  const snap=state.snapshot;
  if(snap){
-  for(const obj of snap.entities){ctx.save();ctx.translate(obj.x,obj.y);ctx.shadowColor=obj.type==="rock"?"#c3aaff":obj.type==="shield"?"#ff85bd":map.accent;ctx.shadowBlur=reduce?0:16;
-    if(obj.type==="rock"){ctx.rotate(now*.0001);ctx.fillStyle="#515a80";ctx.strokeStyle="#b19ae6";ctx.beginPath();for(let i=0;i<9;i++){const a=i*2*Math.PI/9,r=obj.r*(1+.13*Math.sin(i*7));i?ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r):ctx.moveTo(Math.cos(a)*r,Math.sin(a)*r);}ctx.closePath();ctx.fill();ctx.stroke();}
-    else{ctx.fillStyle=obj.type==="shield"?"#ff91cc":map.accent;ctx.strokeStyle="#ffffffbf";ctx.beginPath();const sides=obj.type==="shield"?6:4;for(let i=0;i<sides;i++){const a=i*2*Math.PI/sides-Math.PI/2;i?ctx.lineTo(Math.cos(a)*obj.r,Math.sin(a)*obj.r):ctx.moveTo(Math.cos(a)*obj.r,Math.sin(a)*obj.r);}ctx.closePath();ctx.fill();ctx.stroke();}
-    ctx.restore();}
-  for(const p of snap.players){ctx.save();ctx.translate(p.x,p.y);if(!p.connected||p.lives<=0)ctx.globalAlpha=.25;
-    if(p.shield){ctx.strokeStyle="#ff91c8";ctx.beginPath();ctx.arc(0,0,25,0,2*Math.PI);ctx.stroke();}
+  for(const obj of snap.entities){
+    ctx.save();ctx.translate(obj.x,obj.y);
+    const palette={rock:"#c3aaff",crystal:map.accent,shield:"#ff85bd",overdrive:"#ffc16d",magnet:"#94caff",repair:"#87f5a8"};
+    const color=palette[obj.type]||map.accent;
+    ctx.shadowColor=color;ctx.shadowBlur=reduce?0:16;
+    if(obj.type==="rock"){
+      ctx.rotate(now*.0001);ctx.fillStyle="#515a80";ctx.strokeStyle="#b19ae6";
+      ctx.beginPath();for(let i=0;i<9;i++){const angle=i*2*Math.PI/9,r=obj.r*(1+.13*Math.sin(i*7));i?ctx.lineTo(Math.cos(angle)*r,Math.sin(angle)*r):ctx.moveTo(Math.cos(angle)*r,Math.sin(angle)*r);}ctx.closePath();ctx.fill();ctx.stroke();
+    }else{
+      ctx.fillStyle=color;ctx.strokeStyle="#ffffffbf";ctx.lineWidth=1.5;
+      ctx.beginPath();const sides=obj.type==="crystal"?4:6;
+      for(let i=0;i<sides;i++){const angle=i*2*Math.PI/sides-Math.PI/2;i?ctx.lineTo(Math.cos(angle)*obj.r,Math.sin(angle)*obj.r):ctx.moveTo(Math.cos(angle)*obj.r,Math.sin(angle)*obj.r);}ctx.closePath();ctx.fill();ctx.stroke();
+      ctx.shadowBlur=0;ctx.fillStyle="#08121d";ctx.textAlign="center";ctx.textBaseline="middle";ctx.font="bold 16px sans-serif";
+      if(obj.type==="overdrive")ctx.fillText("⚡",0,0);
+      if(obj.type==="magnet")ctx.fillText("U",0,0);
+      if(obj.type==="repair")ctx.fillText("+",0,0);
+      if(obj.type==="shield")ctx.fillText("◇",0,0);
+    }
+    ctx.restore();
+   }
+   for(const p of snap.players){ctx.save();ctx.translate(p.x,p.y);if(!p.connected||p.lives<=0)ctx.globalAlpha=.25;
+    if(p.shield||p.overdrive>0||p.magnet>0){
+      ctx.strokeStyle=p.shield?"#ff91c8":p.overdrive>0?"#ffc16d":"#97bcff";ctx.lineWidth=2;
+      ctx.beginPath();ctx.arc(0,0,p.magnet>0?32:25,0,2*Math.PI);ctx.stroke();
+    }
     if(p.invulnerable)ctx.globalAlpha*=.7;
     ctx.fillStyle=p.color;ctx.shadowColor=p.color;ctx.shadowBlur=reduce?0:18;
-    ctx.beginPath();ctx.moveTo(0,-20);ctx.lineTo(15,13);ctx.lineTo(0,7);ctx.lineTo(-15,13);ctx.closePath();ctx.fill();
+    ctx.beginPath();
+     if(p.hull==="guardian"){
+       ctx.moveTo(0,-19);ctx.lineTo(16,-6);ctx.lineTo(20,12);ctx.lineTo(9,9);ctx.lineTo(0,16);ctx.lineTo(-9,9);ctx.lineTo(-20,12);ctx.lineTo(-16,-6);
+     }else if(p.hull==="interceptor"){
+       ctx.moveTo(0,-23);ctx.lineTo(8,-4);ctx.lineTo(23,7);ctx.lineTo(21,15);ctx.lineTo(6,8);ctx.lineTo(0,15);ctx.lineTo(-6,8);ctx.lineTo(-21,15);ctx.lineTo(-23,7);ctx.lineTo(-8,-4);
+     }else{
+       ctx.moveTo(0,-21);ctx.lineTo(13,13);ctx.lineTo(0,7);ctx.lineTo(-13,13);
+     }
+     ctx.closePath();ctx.fill();
     ctx.shadowBlur=0;ctx.fillStyle="#f5f7ff";ctx.font="11px monospace";ctx.textAlign="center";ctx.fillText(p.name.slice(0,14),0,-31);
     ctx.fillStyle=p.lives>0?"#8affc9":"#ff8eac";ctx.font="9px monospace";ctx.fillText("♥".repeat(Math.max(0,p.lives))+" "+p.score,0,37);
     if(p.id===state.id){ctx.strokeStyle="#fff";ctx.lineWidth=1;ctx.strokeRect(-21,-26,42,51);}
