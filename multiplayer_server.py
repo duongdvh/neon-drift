@@ -25,8 +25,14 @@ MAPS = {
     "inferno": {"title": "Solar Inferno", "accent": "#ff9b69", "hazard": 1.35, "pace": 1.18, "description": "Bão mặt trời nóng bỏng, thiên thạch nhanh."},
     "frost": {"title": "Frozen Orbit", "accent": "#a5c8ff", "hazard": 0.85, "pace": 0.84, "description": "Quỹ đạo băng lạnh, vật phẩm nhiều hơn."},
     "void": {"title": "Black Void", "accent": "#b499ff", "hazard": 1.55, "pace": 1.35, "description": "Vùng tối khắc nghiệt cho phi công kỳ cựu."},
+    "canyon": {"title": "Crystal Canyon", "accent": "#f8be7a", "hazard": 1.12, "pace": 1.05, "description": "Hẻm núi pha lê với nhiều kho báu."},
+    "cyber": {"title": "Cyber City", "accent": "#65d7ff", "hazard": 1.25, "pace": 1.12, "description": "Thành phố cyber rực sáng và tốc độ cao."},
 }
-MODES = {"coop": {"title": "Co-op Survival", "duration": 120}, "race": {"title": "Crystal Race", "duration": 90}}
+MODES = {"coop": {"title": "Co-op Survival", "duration": 120}, "race": {"title": "Crystal Race", "duration": 90},
+         "storm": {"title": "Meteor Storm", "duration": 75}}
+HULLS = {"swift", "interceptor", "guardian"}
+SHIP_COLORS = {"#73f8e5", "#b49aff", "#ffbb78", "#ff77ba", "#8fb9ff", "#c3ff88", "#fa8a88", "#94e9ff"}
+EMOTES = {"nice": "✨ Đẹp lắm!", "danger": "⚠️ Coi chừng!", "help": "💚 Cần hỗ trợ!", "go": "🚀 Tiến lên!"}
 MAX_PLAYERS = 8
 MAX_ROOMS = 40
 SCORE_RATE: dict[str, deque[float]] = defaultdict(deque)
@@ -59,6 +65,7 @@ class Pilot:
     token: str
     name: str
     color: str
+    hull: str = "swift"
     ws: web.WebSocketResponse | None = None
     connected: bool = True
     ready: bool = False
@@ -70,6 +77,16 @@ class Pilot:
     shield: bool = False
     invulnerable: float = 0
     dash_cooldown: float = 0
+    crystals: int = 0
+    hits: int = 0
+    powerups: int = 0
+    dashes: int = 0
+    streak: int = 0
+    best_streak: int = 0
+    last_crystal: float = -100
+    overdrive_until: float = 0
+    magnet_until: float = 0
+    last_emote: float = 0
     last_chat: float = 0
     last_seen: float = field(default_factory=time.monotonic)
     input_count: int = 0
@@ -93,20 +110,22 @@ class Room:
     completed: dict = field(default_factory=dict)
     task: asyncio.Task | None = None
     rng: random.Random = field(default_factory=random.Random)
+    match_id: str = ""
 
     def public(self):
         return {
             "type": "room", "code": self.code, "host": self.host,
             "map": self.map_id, "mode": self.mode, "state": self.state,
-            "maxPlayers": MAX_PLAYERS,
+            "maxPlayers": MAX_PLAYERS, "matchId": self.match_id,
             "players": [self.player_public(p) for p in self.players.values()],
         }
 
     @staticmethod
     def player_public(p):
-        return {"id": p.id, "name": p.name, "color": p.color, "ready": p.ready,
+        return {"id": p.id, "name": p.name, "color": p.color, "hull": p.hull, "ready": p.ready,
                 "connected": p.connected, "lives": p.lives, "score": p.score,
-                "shield": p.shield}
+                "shield": p.shield, "crystals": p.crystals, "dashes": p.dashes,
+                "powerups": p.powerups, "hits": p.hits, "bestStreak": p.best_streak}
 
     async def broadcast(self, payload):
         data = json.dumps(payload, separators=(",", ":"), ensure_ascii=False)
@@ -123,12 +142,15 @@ class Room:
 
     def snapshot(self):
         return {
-            "type": "snapshot", "state": self.state, "elapsed": round(self.elapsed, 2),
+            "type": "snapshot", "state": self.state, "matchId": self.match_id, "elapsed": round(self.elapsed, 2),
             "remaining": max(0, round(MODES[self.mode]["duration"] - self.elapsed, 1)),
             "wave": 1 + int(self.elapsed // 30),
             "teamScore": sum(p.score for p in self.players.values()),
             "players": [{**self.player_public(p), "x": round(p.x, 1), "y": p.y,
-                         "invulnerable": p.invulnerable > 0, "dash": round(p.dash_cooldown, 1)}
+                         "invulnerable": p.invulnerable > 0, "dash": round(p.dash_cooldown, 1),
+                         "overdrive": round(max(0, p.overdrive_until - self.elapsed), 1),
+                         "magnet": round(max(0, p.magnet_until - self.elapsed), 1),
+                         "streak": p.streak}
                         for p in self.players.values()],
             "entities": [{k: v for k, v in e.items() if k in ("id", "type", "x", "y", "r")}
                          for e in self.entities],
@@ -138,6 +160,7 @@ class Room:
         self.state = "running"
         self.elapsed = self.spawn_clock = 0
         self.next_id = 0
+        self.match_id = secrets.token_hex(6)
         self.entities.clear()
         self.completed = {}
         self.rng.seed(secrets.randbits(64))
@@ -150,6 +173,10 @@ class Room:
             p.shield = False
             p.invulnerable = 2
             p.dash_cooldown = 0
+            p.crystals = p.hits = p.powerups = p.dashes = 0
+            p.streak = p.best_streak = 0
+            p.last_crystal = -100
+            p.overdrive_until = p.magnet_until = 0
             p.ready = False
         self.started_at = time.monotonic()
         self.last_activity = self.started_at
@@ -157,12 +184,24 @@ class Room:
     def spawn(self):
         config = MAPS[self.map_id]
         roll = self.rng.random()
-        kind = "crystal" if roll < (0.32 if self.map_id == "frost" else 0.22) else "rock"
-        if roll > 0.95 and self.elapsed > 18:
+        crystal_chance = 0.35 if self.map_id in ("frost", "canyon") else 0.24
+        if roll < crystal_chance:
+            kind = "crystal"
+        elif roll < crystal_chance + 0.045 and self.elapsed > 10:
             kind = "shield"
+        elif roll < crystal_chance + 0.073 and self.elapsed > 12:
+            kind = "overdrive"
+        elif roll < crystal_chance + 0.100 and self.elapsed > 12:
+            kind = "magnet"
+        elif roll < crystal_chance + 0.119 and self.elapsed > 18:
+            kind = "repair"
+        else:
+            kind = "rock"
         radius = 13 if kind != "rock" else self.rng.uniform(16, 28)
         self.next_id += 1
         speed = self.rng.uniform(115, 175) * config["pace"] + min(130, self.elapsed * 1.15)
+        if self.mode == "storm":
+            speed *= 1.17
         self.entities.append({"id": self.next_id, "type": kind, "x": self.rng.uniform(radius + 10, WIDTH - radius - 10),
                               "y": -radius, "r": radius, "speed": speed})
 
@@ -174,7 +213,8 @@ class Room:
         self.spawn_clock += dt
         self.last_activity = time.monotonic()
         config = MAPS[self.map_id]
-        interval = max(0.31, (0.86 - self.elapsed * .0035) / config["hazard"])
+        difficulty = config["hazard"] * (1.45 if self.mode == "storm" else 1)
+        interval = max(0.25, (0.86 - self.elapsed * .0035) / difficulty)
         while self.spawn_clock >= interval:
             self.spawn_clock -= interval
             self.spawn()
@@ -192,18 +232,41 @@ class Room:
             for p in self.players.values():
                 if not p.connected or p.lives <= 0:
                     continue
-                if (entity["x"] - p.x) ** 2 + (entity["y"] - p.y) ** 2 > (entity["r"] + 12) ** 2:
+                distance_sq = (entity["x"] - p.x) ** 2 + (entity["y"] - p.y) ** 2
+                magnet_range = 85 if entity["type"] == "crystal" and p.magnet_until > self.elapsed else 0
+                radius = max(entity["r"] + 12, magnet_range)
+                if distance_sq > radius ** 2:
                     continue
-                if entity["type"] == "crystal":
-                    p.score += 20 if self.mode == "race" else 15
-                elif entity["type"] == "shield":
+                kind = entity["type"]
+                if kind == "crystal":
+                    p.streak = p.streak + 1 if self.elapsed - p.last_crystal < 3 else 1
+                    p.best_streak = max(p.best_streak, p.streak)
+                    p.last_crystal = self.elapsed
+                    p.crystals += 1
+                    value = (20 if self.mode == "race" else 15) + min(10, p.streak - 1) * 2
+                    if p.overdrive_until > self.elapsed:
+                        value *= 2
+                    p.score += value
+                elif kind == "shield":
                     p.shield = True
+                    p.powerups += 1
                     p.score += 5
+                elif kind == "repair":
+                    p.lives = min(3, p.lives + 1)
+                    p.powerups += 1
+                elif kind == "overdrive":
+                    p.overdrive_until = self.elapsed + 7
+                    p.powerups += 1
+                elif kind == "magnet":
+                    p.magnet_until = self.elapsed + 9
+                    p.powerups += 1
                 elif p.invulnerable <= 0:
                     if p.shield:
                         p.shield = False
                     else:
                         p.lives -= 1
+                        p.hits += 1
+                        p.streak = 0
                     p.invulnerable = 1.5
                 self.entities.remove(entity)
                 break
@@ -224,15 +287,24 @@ class Room:
             pilot.lives = 3
             pilot.shield = False
             pilot.score = 0
+            pilot.crystals = pilot.hits = pilot.powerups = pilot.dashes = 0
+            pilot.overdrive_until = pilot.magnet_until = 0
+            pilot.streak = pilot.best_streak = 0
         self.last_activity = time.monotonic()
 
     def finish(self):
         self.state = "results"
-        ranking = sorted(self.players.values(), key=lambda p: (-p.score, -p.lives, p.name))
+        ranking = sorted(self.players.values(), key=lambda p: (-p.lives, -p.score, p.name) if self.mode == "storm" else (-p.score, -p.lives, p.name))
+        # In co-op a win belongs to all connected survivors if the team lasts the full round.
+        # Other modes award first place by the mode-specific ranking.
+        winners = ([p.id for p in ranking if p.connected and p.lives > 0]
+                   if self.mode == "coop" and self.elapsed >= MODES["coop"]["duration"]
+                   else [ranking[0].id] if self.mode != "coop" and ranking else [])
         self.completed = {
-            "type": "results", "mode": self.mode, "map": self.map_id, "elapsed": round(self.elapsed, 2),
-            "winners": [p.id for p in ranking[:1]],
-            "ranking": [{"id": p.id, "name": p.name, "score": p.score, "lives": p.lives} for p in ranking],
+            "type": "results", "mode": self.mode, "map": self.map_id, "matchId": self.match_id,
+            "teamScore": sum(p.score for p in self.players.values()), "elapsed": round(self.elapsed, 2),
+            "winners": winners,
+            "ranking": [{**self.player_public(p)} for p in ranking],
         }
 
 
@@ -322,9 +394,11 @@ class GameHub:
                                 continue
                             room = self.rooms[code]
                             if room.state == "results":
-                                await error("Phòng đã kết thúc trận. Vui lòng tạo phòng mới.")
-                                room = None
-                                continue
+                                token = data.get("token")
+                                if not any(isinstance(token, str) and secrets.compare_digest(token, p.token) for p in room.players.values()):
+                                    await error("Trận đã kết thúc. Chủ phòng cần chọn chơi lại.")
+                                    room = None
+                                    continue
                             token = data.get("token")
                             existing = next((p for p in room.players.values()
                                              if isinstance(token, str) and secrets.compare_digest(token, p.token)), None)
@@ -342,8 +416,9 @@ class GameHub:
                             pid = secrets.token_hex(5)
                             player = Pilot(id=pid, token=secrets.token_urlsafe(24),
                                            name=sanitize_name(data.get("name")),
-                                           color=["#73f8e5", "#b49aff", "#ffbb78", "#ff77ba",
-                                                  "#8fb9ff", "#c3ff88", "#fa8a88", "#94e9ff"][len(room.players) % 8])
+                                           color=data["color"] if isinstance(data.get("color"), str) and data["color"] in SHIP_COLORS else
+                                             ["#73f8e5", "#b49aff", "#ffbb78", "#ff77ba", "#8fb9ff", "#c3ff88", "#fa8a88", "#94e9ff"][len(room.players) % 8],
+                                           hull=data["hull"] if isinstance(data.get("hull"), str) and data["hull"] in HULLS else "swift")
                             room.players[pid] = player
                         player.connected = True
                         player.ws = ws
@@ -351,10 +426,13 @@ class GameHub:
                         if not room.host:
                             room.host = player.id
                     await ws.send_json({"type": "welcome", "id": player.id, "token": player.token,
-                                        "room": room.public(), "maps": MAPS, "modes": MODES})
+                                        "room": room.public(), "maps": MAPS, "modes": MODES,
+                                        "hulls": sorted(HULLS), "colors": sorted(SHIP_COLORS)})
                     await room.broadcast(room.public())
                     if room.state == "running":
                         await ws.send_json(room.snapshot())
+                    if room.state == "results" and room.completed:
+                        await ws.send_json(room.completed)
                     continue
                 if room is None or player is None:
                     await error("Tạo hoặc tham gia phòng trước")
@@ -371,9 +449,9 @@ class GameHub:
                     player.ready = bool(data.get("value"))
                     await room.broadcast(room.public())
                 elif action == "configure" and room.state == "lobby" and room.host == player.id:
-                    if data.get("map") in MAPS:
+                    if isinstance(data.get("map"), str) and data["map"] in MAPS:
                         room.map_id = data["map"]
-                    if data.get("mode") in MODES:
+                    if isinstance(data.get("mode"), str) and data["mode"] in MODES:
                         room.mode = data["mode"]
                     await room.broadcast(room.public())
                 elif action == "start" and room.state == "lobby":
@@ -391,6 +469,19 @@ class GameHub:
                     else:
                         room.reset_to_lobby()
                         await room.broadcast(room.public())
+                elif action == "cosmetic" and room.state == "lobby":
+                    color = data.get("color")
+                    hull = data.get("hull")
+                    if isinstance(color, str) and color in SHIP_COLORS:
+                        player.color = color
+                    if isinstance(hull, str) and hull in HULLS:
+                        player.hull = hull
+                    await room.broadcast(room.public())
+                elif action == "emote" and now - player.last_emote >= 2.5:
+                    key = data.get("key")
+                    if isinstance(key, str) and key in EMOTES:
+                        player.last_emote = now
+                        await room.broadcast({"type": "emote", "id": player.id, "player": player.name, "text": EMOTES[key]})
                 elif action == "input" and room.state == "running":
                     direction = data.get("direction", 0)
                     if type(direction) not in (int, float) or not math.isfinite(direction):
@@ -402,6 +493,7 @@ class GameHub:
                         player.x = max(18, min(WIDTH - 18, player.x + direction * 95))
                         player.invulnerable = max(player.invulnerable, .5)
                         player.dash_cooldown = 8
+                        player.dashes += 1
                 elif action == "chat" and now - player.last_chat >= 1.5:
                     message = sanitize_chat(data.get("text"))
                     if message:
@@ -479,11 +571,12 @@ async def post_scores(request):
 
 async def health(request):
     hub = request.app["hub"]
-    return web.json_response({"status": "ok", "version": "3.0", "rooms": len(hub.rooms), "players": sum(len(r.players) for r in hub.rooms.values())})
+    return web.json_response({"status": "ok", "version": "3.1", "rooms": len(hub.rooms), "players": sum(len(r.players) for r in hub.rooms.values())})
 
 
 async def maps(request):
-    return web.json_response({"maps": MAPS, "modes": MODES, "roomLimit": MAX_ROOMS, "playerLimit": MAX_PLAYERS})
+    return web.json_response({"maps": MAPS, "modes": MODES, "hulls": sorted(HULLS),
+                              "colors": sorted(SHIP_COLORS), "roomLimit": MAX_ROOMS, "playerLimit": MAX_PLAYERS})
 
 
 async def static_multiplayer_redirect(request):

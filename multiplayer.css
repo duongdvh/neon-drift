@@ -15,3 +15,62 @@ a{color:var(--cyan)}.skip{position:fixed;z-index:99;top:-80px;left:8px;backgroun
 @media(max-width:720px){.intro{padding:30px 0}.intro h1{font-size:51px}.field{height:470px;min-height:380px}.sidebar{grid-template-columns:1fr}.sidebar .panel:last-child{grid-column:auto}.nav{padding:11px 0;align-items:start}.nav-actions{justify-content:end;gap:8px}.nav-link,.network{font-size:9px}.brand{font-size:12px}.brand small{font-size:7px}.mark{width:31px;height:31px}.hud{grid-template-columns:repeat(5,1fr);gap:5px;padding:10px}.hud small{font-size:8px}.hud strong{font-size:10px}.field-foot{gap:8px;font-size:8px}.touchpad span{font-size:8px}.map-grid{gap:10px}}
 @media(max-width:420px){.intro h1{font-size:43px}.intro p:last-child{font-size:12px}.field{height:420px}.touchpad{gap:5px;padding:9px}.touchpad button{min-width:54px;height:47px}.touchpad #dash-button{font-size:9px}.touchpad span{font-size:7px}.map-grid{grid-template-columns:1fr}.map-orb{width:92px;height:92px}.map-card{padding:16px}.stage-head{padding:12px}.status-pill{font-size:8px}.welcome-overlay{padding:15px}.welcome-overlay h2{font-size:26px}.invite-box strong{font-size:21px}.join-form input{font-size:13px}.join-form button{font-size:9px;padding:9px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+
+/* ONLINE ARENA V3.1 — improved player cockpit, live ranking and pilot hangar */
+:root{--gold:#ffc487}
+.pilot-hud{display:grid;grid-template-columns:1.35fr 1fr .8fr .8fr 1fr;align-items:center;gap:8px;padding:12px 15px;background:#14253b;border-bottom:1px solid #4a6e8755}
+.pilot-hud span{font:9px/1.5 var(--mono);color:#9fb7ca;display:flex;flex-direction:column;gap:3px;min-width:0}
+.pilot-hud b{font:700 14px/1.35 var(--mono);color:#d9fff4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pilot-hud span:first-child b{color:var(--gold)}
+.powerup-strip{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:8px 12px;background:#0c172a;border-bottom:1px solid var(--line)}
+.power-tag{display:inline-flex;min-height:27px;align-items:center;padding:5px 9px;border:1px solid #2a4257;border-radius:999px;font:9px/1.2 var(--mono);color:#8ca4b8;background:#0c1725;transition:border-color .2s,background .2s,color .2s}
+.power-tag.active{border-color:#8de0c9;color:#e4fff8;background:#24776835;box-shadow:0 0 12px #73f8e51c}
+.live-scoreboard{border-top:1px solid #3d5a70;background:linear-gradient(110deg,#121e35,#11182c);padding:13px 15px 15px}
+.live-head{display:flex;justify-content:space-between;align-items:center;gap:8px;font:10px var(--mono);color:var(--cyan);letter-spacing:.08em;padding-bottom:9px;border-bottom:1px solid #ffffff16}
+.live-head span:last-child{font-size:8px;color:#94acc2}
+.live-score-list{display:grid;grid-template-columns:1fr 1fr;column-gap:12px;row-gap:5px;margin-top:9px}
+.live-score-row{display:grid;grid-template-columns:22px minmax(0,1fr) auto auto;gap:7px;align-items:center;padding:8px 9px;background:#1a2940;border:1px solid #ffffff0c;border-radius:9px;font:10px var(--mono);color:#99b3c5}
+.live-score-row.self{border-color:#7fe8d28c;background:#1761532c}
+.live-score-row>span:first-child{color:#8d9db5}
+.live-score-row i{width:7px;height:7px;display:inline-block;border-radius:50%;margin-right:7px;box-shadow:0 0 6px currentColor}
+.live-player-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.live-score-row strong{color:#e9fff8;font-weight:600}
+.live-score-row small{color:#f5a6b8;font-size:9px}
+.emote-bar{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;padding:10px 12px;background:#0d172b;border-top:1px solid #33405a}
+.emote-bar>span{font:9px var(--mono);color:#819db4;margin-right:auto}
+.emote-bar button{border:1px solid #345b71;background:#19364d;color:#c9f4ed;border-radius:999px;padding:9px 11px;font:10px var(--mono);transition:transform .18s,border-color .18s}
+.emote-bar button:hover:not(:disabled){border-color:var(--cyan);transform:translateY(-2px)}
+.hangar{padding:15px;margin-bottom:16px;border:1px solid #4d69783d;border-radius:12px;background:linear-gradient(145deg,#1b3345,#152339)}
+.hangar-title{display:flex;align-items:center;justify-content:space-between;gap:9px;flex-wrap:wrap;margin-bottom:13px}
+.hangar-title span{font:700 10px var(--mono);letter-spacing:.08em;color:#9fe5d5}
+.hangar-title small{font-size:10px;color:#9cb5ca}
+.ship-picker{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.ship-choice{border:1px solid #3a5770;background:#11243b;color:#b8cade;border-radius:10px;padding:10px 3px;min-height:64px;font-size:21px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+.ship-choice span{font:9px var(--mono)}
+.ship-choice.selected{color:#79f7e3;border-color:#79f7e3;background:#1b514a58;box-shadow:0 0 15px #79f7e318}
+.ship-choice:disabled{opacity:.62}
+.color-picker{display:flex;justify-content:space-between;gap:4px;margin-top:13px;flex-wrap:wrap}
+.color-choice{--chip:#73f8e5;width:29px;height:29px;flex:0 0 29px;display:grid;place-items:center;border-radius:9px;background:#102335;border:2px solid transparent}
+.color-choice::before{content:"";width:15px;height:15px;background:var(--chip);border-radius:5px;box-shadow:0 0 9px var(--chip)}
+.color-choice.selected{border-color:#f7fdff;background:#2e4456}
+.color-choice:disabled{opacity:.6}
+.pilot-record-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.pilot-record-grid div{padding:13px;border:1px solid #314a60;background:#0f2035;border-radius:10px;display:flex;flex-direction:column;gap:5px}
+.pilot-record-grid strong{font:24px var(--mono);color:#91e6cd}
+.pilot-record-grid small{font:9px var(--mono);color:#a7b9c9}
+.pilot-badges{margin-top:13px;display:flex;flex-wrap:wrap;gap:7px}
+.pilot-badges span{font:10px var(--mono);padding:7px 9px;border-radius:7px;border:1px solid #6592806a;background:#1748374a;color:#c7fbe8}
+.pilot-badges span.locked{color:#899bad;border-color:#344b59;background:#142a3c}
+.in-game-overlay{overflow-y:auto;justify-content:flex-start;gap:6px;padding:clamp(14px,3vw,30px)}
+.in-game-overlay>h2{margin-top:clamp(12px,4vh,24px)}
+#results-body{width:min(490px,100%);margin:0 auto 8px;max-height:65%;overflow:auto}
+.match-summary{padding:8px 10px;border:1px solid #3d6a77;background:#0e2638;border-radius:7px;margin:0 0 8px;color:#a7eed7}
+.result-player{display:flex;align-items:center;justify-content:space-between;gap:9px;padding:8px;border-bottom:1px solid #ffffff19;text-align:left;font:10px/1.45 var(--mono)}
+.result-player strong{color:#e4edfc;max-width:41%;overflow:hidden;text-overflow:ellipsis}
+.result-player span{color:#a5c8d0;text-align:right;max-width:60%}
+.result-player.is-self{background:#73f8e519;border-radius:7px;border-color:#73f8e54a}
+.map-card.canyon{--orb:#f8be7a}.map-card.cyber{--orb:#65d7ff}
+.map-card:hover{border-color:var(--orb);transform:translateY(-3px);box-shadow:0 13px 27px #0004}
+@media(max-width:720px){.pilot-hud{gap:4px;padding:9px}.pilot-hud span{font-size:8px}.pilot-hud b{font-size:11px}.powerup-strip{padding:7px;gap:5px}.power-tag{font-size:8px}.live-score-list{grid-template-columns:1fr}.live-head span:last-child{font-size:8px}.emote-bar>span{width:100%;margin:0}.emote-bar button{flex:1;font-size:9px;padding:10px 5px}.in-game-overlay{padding:12px}}
+@media(max-width:370px){.pilot-hud{grid-template-columns:repeat(3,minmax(0,1fr))}.pilot-hud span:nth-child(n+4){display:none}.color-choice{width:25px;height:25px;flex-basis:25px}.ship-choice span{font-size:8px}.emote-bar button{min-width:46%}}
