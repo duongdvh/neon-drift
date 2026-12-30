@@ -1,9 +1,79 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#070812"><meta name="description" content="Pilot a neon starship through the asteroid belt in Neon Drift."><title>Neon Drift - Survive the void</title><link rel="stylesheet" href="/style.css"></head>
-<body><div class="ambient ambient-a"></div><div class="ambient ambient-b"></div><main class="layout">
-<header class="topbar"><a class="brand" href="/" aria-label="Neon Drift home"><span class="brand-mark">N</span><span>NEON<span class="muted">DRIFT</span></span></a><div class="top-note"><i class="live-dot"></i> ARCADE // SECTOR 07</div><button id="sound-toggle" class="icon-button" type="button" aria-label="Toggle sound"><span class="sound-icon">?</span><span id="sound-label">SOUND OFF</span></button></header>
-<section class="hero"><div class="hero-copy"><p class="eyebrow"><i class="tiny-spark"></i> DEEP SPACE SURVIVAL</p><h1>Find your<br><em>way through.</em></h1><p class="intro">The belt is alive. Drift through debris, harvest crystal energy, and push your ship beyond the edge.</p><div class="stats"><div><span class="stat-value" id="best-score">000000</span><span class="stat-label">PERSONAL BEST</span></div><div><span class="stat-value">INFINITE</span><span class="stat-label">THE VOID</span></div><div><span class="stat-value">01</span><span class="stat-label">PILOT</span></div></div><div class="controls"><span class="keycap">LEFT</span><span class="keycap">RIGHT</span><span class="key-or">or</span><span class="keycap">A</span><span class="keycap">D</span><span class="control-copy">move ship</span></div><div class="touch-note">Mouse / touch works too <span>?</span> <kbd>P</kbd> pause</div></div>
-<div class="game-frame"><div class="frame-corner corner-tl"></div><div class="frame-corner corner-br"></div><div class="game-head"><div class="sector"><span class="eyebrow">NAVIGATION</span><strong><span class="sector-dot"></span> SECTOR 07 <span class="slash">/</span> THE VOID</strong></div><div class="score-box"><span>SCORE</span><strong id="score">000000</strong></div></div><div class="canvas-wrap"><canvas id="game" aria-label="Neon Drift game field"></canvas><div class="scanline"></div><div id="overlay" class="overlay"><div class="overlay-card"><div class="ship-emblem"><span>+</span><i></i></div><p class="eyebrow" id="overlay-eyebrow">FLIGHT SYSTEMS ONLINE</p><h2 id="overlay-title">Ready to<br>disappear?</h2><p id="overlay-copy">Dodge the debris. Collect crystals.<br>How far can you make it?</p><button id="start-button" class="primary-button">ENGAGE THRUST <span>-></span></button><small id="overlay-hint">PRESS SPACE OR ENTER</small></div></div><div id="pause-badge" class="pause-badge hidden">FLIGHT PAUSED<span>PRESS P TO RESUME</span></div></div><div class="game-foot"><span class="legend"><i class="legend-dot crystal"></i>CRYSTAL <b>+10</b></span><span class="legend"><i class="legend-dot rock"></i>ASTEROID <b>AVOID</b></span><span class="legend"><i class="legend-dot shield"></i>SHIELD <b>ONE HIT</b></span><span class="status"><i class="live-dot"></i><span id="flight-status">SYSTEMS READY</span></span></div></div></section>
-<section class="leaderboard-section"><div class="section-title"><div><p class="eyebrow">FLIGHT RECORDS</p><h2>Leaderboard</h2></div><span class="ranking-tag">TOP 10 <b>+</b></span></div><div class="leaderboard"><div class="table-head"><span>RANK</span><span>PILOT</span><span>SCORE</span></div><div id="leaderboard-rows"><div class="loading"><span class="loader"></span>Syncing flight records...</div></div></div></section><footer><span>NEON DRIFT ? BUILT FOR THE LONG WAY HOME</span><span>FLIGHT DATA SAVED LOCALLY <b>+</b></span></footer>
-</main><script src="/game.js" defer></script></body></html>
-
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#080d1d">
+  <meta name="description" content="Neon Drift — game phi thuyền arcade với ba chế độ, nhiệm vụ, thành tích và bảng xếp hạng.">
+  <title>Neon Drift · Arcade Edition</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css?v=2">
+  <script src="/game.js?v=2" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#arena">Bỏ qua đến game</a>
+<div class="ambient ambient-a" aria-hidden="true"></div><div class="ambient ambient-b" aria-hidden="true"></div>
+<div class="app-shell">
+<header class="topbar">
+  <a class="brand" href="/" aria-label="Neon Drift"><span class="brand-mark">N</span><span>NEON <span class="muted">DRIFT</span><small>ARCADE EDITION · v2.0</small></span></a>
+  <div class="header-actions">
+    <span class="online-label"><span class="live-dot"></span> FLIGHT CONTROL</span>
+    <button class="quiet-button" id="how-button" type="button">Cách chơi</button>
+    <button class="quiet-button" id="motion-button" type="button" aria-pressed="false">Hiệu ứng: Bật</button>
+    <button class="quiet-button" id="sound-toggle" type="button" aria-pressed="false">Âm thanh: Tắt</button>
+  </div>
+</header>
+<main>
+<section class="hero-intro" aria-labelledby="headline">
+  <div><p class="eyebrow">✦ SECTOR 07 · FLIGHT SYSTEMS ONLINE</p><h1 id="headline">Survive the <em>void.</em></h1><p class="intro">Lái phi thuyền vượt vành đai thiên thạch, thu thập tinh thể, kích hoạt khiên và vươn tới kỷ lục mới. Mỗi chuyến bay là một thử thách khác nhau.</p></div>
+  <div class="hero-meta"><div><strong id="best-score">000000</strong><span>KỶ LỤC CÁ NHÂN</span></div><div><strong id="total-flights">0</strong><span>CHUYẾN BAY</span></div><div><strong id="total-crystals">0</strong><span>TINH THỂ ĐÃ NHẶT</span></div></div>
+</section>
+<div class="game-layout">
+<section class="arena-panel" id="arena" aria-label="Khu vực chơi">
+  <div class="arena-header"><span><i class="live-dot"></i> <strong>SECTOR 07</strong> <span class="muted">/ FLIGHT ZONE</span></span><span id="mode-label">ENDLESS</span><button id="pause-button" class="quiet-button" type="button" disabled>⏸ Tạm dừng</button></div>
+  <div class="hud" aria-live="off">
+    <div><small>ĐIỂM</small><strong id="score">000000</strong></div><div><small>THỜI GIAN</small><strong id="time">00:00</strong></div><div><small>COMBO</small><strong id="combo">×1</strong></div><div><small>KHIÊN / MẠNG</small><strong id="lives">—</strong></div>
+  </div>
+  <div class="canvas-wrap" id="canvas-wrap">
+    <canvas id="game" tabindex="0" aria-label="Vùng chơi Neon Drift. Dùng phím trái/phải hoặc A/D để di chuyển."></canvas>
+    <div class="scanline" aria-hidden="true"></div>
+    <div id="overlay" class="overlay">
+      <div class="overlay-card" id="overlay-card">
+        <div class="ship-emblem" aria-hidden="true">✦</div>
+        <p class="eyebrow" id="overlay-eyebrow">WELCOME, PILOT</p>
+        <h2 id="overlay-title">Ready for<br>launch?</h2>
+        <p id="overlay-copy">Chọn chế độ, làm chủ đường bay và lập kỷ lục.</p>
+        <div class="mode-grid" id="mode-grid" role="group" aria-label="Chọn chế độ chơi">
+          <button class="mode-choice selected" type="button" data-mode="endless" aria-pressed="true"><strong>∞ Endless</strong><span>Sinh tồn vô hạn</span></button>
+          <button class="mode-choice" type="button" data-mode="sprint" aria-pressed="false"><strong>⚡ Sprint</strong><span>90 giây tốc độ</span></button>
+          <button class="mode-choice" type="button" data-mode="training" aria-pressed="false"><strong>◇ Training</strong><span>Tập luyện · 3 mạng</span></button>
+        </div>
+        <div id="result" class="result hidden" aria-live="polite"></div>
+        <form id="score-form" class="score-form hidden" autocomplete="off">
+          <label for="pilot-name">Tên phi công (tối đa 16 ký tự)</label>
+          <div class="score-form-row"><input id="pilot-name" name="pilot" maxlength="16" placeholder="Pilot" autocomplete="nickname"><button type="submit" id="submit-score" class="secondary-button">Lưu điểm</button></div>
+          <small id="save-status" role="status"></small>
+        </form>
+        <div class="overlay-actions"><button id="start-button" class="primary-button" type="button">BẮT ĐẦU BAY <span>→</span></button><button id="menu-button" class="secondary-button hidden" type="button">Chọn chế độ</button></div>
+        <small id="overlay-hint">SPACE / ENTER ĐỂ BẮT ĐẦU</small>
+      </div>
+    </div>
+    <div id="pause-badge" class="pause-badge hidden"><h2>PAUSED</h2><p>Nhấn P / ESC hoặc nút Tiếp tục</p><button id="resume-button" class="primary-button" type="button">TIẾP TỤC</button><button id="quit-button" class="secondary-button" type="button">Rời trận</button></div>
+    <div id="toast" class="game-toast hidden" role="status" aria-live="polite"></div>
+  </div>
+  <div class="game-foot"><span><i class="legend-dot crystal"></i> TINH THỂ + ĐIỂM</span><span><i class="legend-dot rock"></i> THIÊN THẠCH</span><span><i class="legend-dot shield"></i> KHIÊN</span><span id="flight-status" class="flight-status">SYSTEMS READY</span></div>
+  <div class="mobile-controls" aria-label="Điều khiển cảm ứng"><button id="touch-left" type="button" aria-label="Di chuyển sang trái">◀</button><span>CHẠM / KÉO TRÊN KHUNG ĐỂ LÁI</span><button id="touch-right" type="button" aria-label="Di chuyển sang phải">▶</button></div>
+</section>
+<aside class="side-panel">
+  <section class="side-card"><div class="section-head"><p class="eyebrow">FLIGHT GUIDE</p><h2>Nhiệm vụ</h2></div><ul class="mission-list"><li><span class="mission-icon">◇</span><span>Thu thập tinh thể để tăng điểm và combo.</span></li><li><span class="mission-icon">⬡</span><span>Tránh thiên thạch. Khiên sẽ chặn một lần va chạm.</span></li><li><span class="mission-icon">✦</span><span>Đi càng xa, tốc độ và thử thách càng tăng.</span></li></ul><div class="control-help"><kbd>←</kbd><kbd>→</kbd><span>hoặc</span><kbd>A</kbd><kbd>D</kbd><span>di chuyển</span><kbd>P</kbd><span>tạm dừng</span></div></section>
+  <section class="side-card"><div class="section-head"><p class="eyebrow">PILOT PROGRESS</p><h2>Thành tích</h2></div><div id="achievements" class="achievement-list" aria-live="polite"></div></section>
+  <section class="side-card"><div class="section-head"><p class="eyebrow">GAME MODES</p><h2>Ba cách chinh phục</h2></div><div class="mode-info"><p><strong>Endless</strong> — bay đến khi va chạm.</p><p><strong>Sprint</strong> — cố gắng đạt điểm cao nhất trong 90 giây.</p><p><strong>Training</strong> — ba mạng để luyện phản xạ, không xếp hạng online.</p></div></section>
+</aside>
+</div>
+<section class="leaderboard-section" id="leaderboard"><div class="section-head"><div><p class="eyebrow">HALL OF FAME</p><h2>Bảng xếp hạng</h2></div><div class="leader-filters" role="group" aria-label="Bảng xếp hạng theo chế độ"><button type="button" class="leader-filter selected" data-board="endless" aria-pressed="true">Endless</button><button type="button" class="leader-filter" data-board="sprint" aria-pressed="false">Sprint</button></div></div><p class="hint">Bảng xếp hạng cộng đồng (nếu server đang chạy). Kỷ lục cá nhân vẫn được lưu trên trình duyệt.</p><div class="leaderboard"><div class="table-head"><span>HẠNG</span><span>PHI CÔNG</span><span>ĐIỂM</span></div><div id="leaderboard-rows" aria-live="polite"><div class="loading">Đang tải kỷ lục...</div></div></div></section>
+<section class="release-notes"><p class="eyebrow">RELEASE NOTES · 2.0</p><h2>Một hành trình arcade trọn vẹn.</h2><p>Ba chế độ chơi, menu và kết quả trận đấu, thành tích, âm thanh tùy chọn, điều khiển cảm ứng, bảng xếp hạng và tiến trình lưu cục bộ. Không cần tài khoản để bắt đầu.</p></section>
+</main>
+<footer><span>© NEON DRIFT · ARCADE EDITION</span><span>BUILT FOR THE LONG WAY HOME ✦</span></footer>
+</div>
+<dialog id="help-dialog" aria-labelledby="help-title"><div class="dialog-content"><div class="dialog-head"><h2 id="help-title">Hướng dẫn phi công</h2><button id="close-help" type="button" aria-label="Đóng">✕</button></div><p>Chọn chế độ và bấm Bắt đầu bay. Di chuyển tàu sang trái hoặc phải để né thiên thạch, thu thập tinh thể và khiên.</p><ul><li><strong>PC:</strong> ← / → hoặc A / D; P hoặc Esc để tạm dừng.</li><li><strong>Điện thoại:</strong> chạm/kéo trên vùng chơi hoặc giữ hai nút ◀ ▶.</li><li><strong>Endless:</strong> một mạng, cố gắng sống sót lâu nhất.</li><li><strong>Sprint:</strong> 90 giây, một mạng và ghi điểm tối đa.</li><li><strong>Training:</strong> ba mạng, điểm không gửi lên bảng xếp hạng.</li></ul><p>Điểm bảng xếp hạng chỉ mang tính giải trí, chưa được xác minh chống gian lận tuyệt đối.</p><button id="help-confirm" class="primary-button" type="button">ĐÃ HIỂU</button></div></dialog>
+</body></html>
