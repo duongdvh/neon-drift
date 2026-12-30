@@ -20,7 +20,7 @@ class ShooterLogicTests(unittest.TestCase):
         a.firing=True;room.advance(.05)
         self.assertTrue(any(s["side"]=="ally" and s["owner"]==a.id for s in room.shots))
         foe=spawn_foe(room,"scout",a.x)
-        foe.update(y=a.y-76,target=a.y-76,home=a.x,fire=200)
+        foe.update(y=a.y-76,target=a.y-76,home=a.x,fire=200,r=50)  # deterministic wide collision target to isolate fire cadence
         for _ in range(28):room.advance(.05)
         self.assertGreater(a.kills,0)
         self.assertGreater(a.score,0)
