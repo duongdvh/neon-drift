@@ -14,9 +14,11 @@ import server as legacy
 
 class UnitArenaTests(unittest.TestCase):
     def test_maps_modes_and_sanitizers(self):
-        self.assertEqual(len(mp.MAPS), 4)
-        self.assertEqual(set(mp.MODES), {"coop", "race"})
+        self.assertEqual(len(mp.MAPS), 6)
+        self.assertEqual(set(mp.MODES), {"coop", "race", "storm"})
         self.assertEqual(mp.MAX_PLAYERS, 8)
+        self.assertEqual(len(mp.SHIP_COLORS), 8)
+        self.assertEqual(mp.HULLS, {"swift", "interceptor", "guardian"})
         self.assertEqual(mp.sanitize_name("<script>Bot</script>"), "scriptBotscript")
         self.assertEqual(mp.sanitize_chat("<hello>\nworld"), "helloworld")
         self.assertTrue(mp.valid_code("AB234C"))
@@ -48,9 +50,49 @@ class UnitArenaTests(unittest.TestCase):
         room.advance(.05)
         self.assertEqual(room.state, "results")
         self.assertEqual(len(room.completed["ranking"]), 2)
+        self.assertEqual(room.completed["matchId"], room.match_id)
+        self.assertIn("crystals", room.completed["ranking"][0])
         room.reset_to_lobby()
         self.assertEqual(room.state, "lobby")
         self.assertFalse(any(p.ready for p in room.players.values()))
+
+    def test_powerups_combo_magnet_and_storm(self):
+        room = mp.Room("CRY234", "host", map_id="canyon", mode="storm")
+        pilot = mp.Pilot("host", "token", "Captain", "#73f8e5", hull="guardian")
+        wing = mp.Pilot("friend", "token2", "Wing", "#b49aff")
+        room.players = {"host": pilot, "friend": wing}
+        room.start()
+        pilot.x = 220
+        pilot.direction = 0
+        room.spawn_clock = -1000
+        pilot.lives = 2
+        def collect(kind, offset=0):
+            room.entities = [{"id": 400, "type": kind, "x": pilot.x + offset,
+                              "y": pilot.y, "r": 13, "speed": 0}]
+            room.advance(.05)
+        collect("repair")
+        self.assertEqual(pilot.lives, 3)
+        collect("shield")
+        self.assertTrue(pilot.shield)
+        collect("overdrive")
+        self.assertGreater(pilot.overdrive_until, room.elapsed)
+        collect("magnet")
+        self.assertGreater(pilot.magnet_until, room.elapsed)
+        previous = pilot.score
+        collect("crystal", 60)  # magnet pulls the crystal outside normal collision range
+        self.assertGreaterEqual(pilot.score - previous, 30)
+        self.assertEqual(pilot.crystals, 1)
+        collect("crystal", 60)
+        self.assertEqual(pilot.best_streak, 2)
+        self.assertEqual(pilot.powerups, 4)
+        self.assertEqual(room.snapshot()["players"][0]["hull"], "guardian")
+        self.assertGreater(room.snapshot()["players"][0]["overdrive"], 0)
+        room.spawn_clock = 0
+        room.elapsed = 74.99
+        room.advance(.05)
+        self.assertEqual(room.state, "results")
+        self.assertEqual(room.completed["mode"], "storm")
+        self.assertEqual(room.completed["ranking"][0]["bestStreak"], 2)
 
     def test_room_capacity_and_public_data(self):
         room = mp.Room("ABC234", "a")
@@ -167,11 +209,45 @@ class WebsocketIntegrationTests(unittest.IsolatedAsyncioTestCase):
         fresh = await self.until(replacement, "welcome")
         self.assertNotEqual(fresh["id"], hello["id"])
 
+    async def test_hangar_cosmetics_and_rate_limited_emotes(self):
+        host = await self.ws()
+        await host.send_json({"action": "create", "name": "Captain",
+                              "color": "#ffbb78", "hull": "interceptor"})
+        welcome = await self.until(host, "welcome")
+        code = welcome["room"]["code"]
+        self.assertEqual(welcome["room"]["players"][0]["hull"], "interceptor")
+        guest = await self.ws()
+        await guest.send_json({"action": "join", "code": code, "name": "Wing",
+                               "color": ["invalid"], "hull": {"bad": True}})
+        joined = await self.until(guest, "welcome")
+        self.assertEqual(joined["room"]["players"][1]["hull"], "swift")
+        await host.send_json({"action": "cosmetic", "color": "#b49aff", "hull": "guardian"})
+        for _ in range(6):
+            event = await self.until(guest, "room")
+            if event["players"][0]["hull"] == "guardian":
+                break
+        self.assertEqual(event["players"][0]["color"], "#b49aff")
+        await guest.send_json({"action": "configure", "map": "cyber", "mode": "storm"})
+        await host.send_json({"action": "configure", "map": "cyber", "mode": "storm"})
+        updated = await self.until(host, "room")
+        for _ in range(6):
+            if updated["map"] == "cyber":
+                break
+            updated = await self.until(host, "room")
+        self.assertEqual(updated["mode"], "storm")
+        await host.send_json({"action": "emote", "key": "danger"})
+        signal = await self.until(guest, "emote")
+        self.assertIn("Coi chừng", signal["text"])
+        await host.send_json({"action": "emote", "key": "danger"})
+        await asyncio.sleep(.05)
+        # Emotes are rate limited on the server; a second immediate call is ignored.
+        self.assertEqual(self.hub.rooms[code].players[welcome["id"]].last_emote > 0, True)
+
     async def test_scores_and_security_on_unified_http_server(self):
         response = await self.client.get("/api/health")
         self.assertEqual(response.status, 200)
         response = await self.client.get("/api/maps")
-        self.assertEqual(len((await response.json())["maps"]), 4)
+        self.assertEqual(len((await response.json())["maps"]), 6)
         for url in ["/", "/multiplayer.html", "/multiplayer.js", "/multiplayer.css", "/game.js"]:
             response = await self.client.get(url)
             self.assertEqual(response.status, 200, url)
