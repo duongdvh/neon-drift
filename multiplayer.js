@@ -207,6 +207,7 @@ function handle(data){
    ui.chatText.disabled=ui.chatSend.disabled=false;
    document.querySelectorAll("[data-emote]").forEach(button=>button.disabled=false);
    announce("Đã vào phòng "+state.code+". Chia sẻ mã cho bạn bè.");
+   sendPing();
    renderRoom();
    return;
  }
@@ -218,11 +219,11 @@ function handle(data){
     $("results-rematch").classList.toggle("hidden",state.room?.host!==state.id);
     ui.resultsHeading.textContent=data.mode==="storm"?"METEOR STORM · KẾT QUẢ":data.mode==="race"?"CRYSTAL RACE · KẾT QUẢ":"CO-OP · KẾT QUẢ";
     ui.resultsBody.replaceChildren();
-    const team=document.createElement("p");team.className="match-summary";team.textContent="Tổng điểm đội: "+(data.teamScore||0).toLocaleString("vi-VN")+" · "+Math.round(data.elapsed||0)+" giây";ui.resultsBody.append(team);
+    const team=document.createElement("p");team.className="match-summary";team.textContent="Tổng điểm đội: "+(data.teamScore||0).toLocaleString("vi-VN")+" · "+Math.round(data.elapsed||0)+" giây · "+(data.rescues||0)+" lần cứu trợ"+(data.mode==="coop"?(data.objectiveComplete?" · NHIỆM VỤ HOÀN THÀNH":" · Nhiệm vụ chưa hoàn thành"):"");ui.resultsBody.append(team);
     for(const [index,p] of (data.ranking||[]).entries()){
       const line=document.createElement("div");line.className="result-player"+(p.id===state.id?" is-self":"");
       const rank=document.createElement("strong");rank.textContent="#"+(index+1)+" "+p.name;
-      const score=document.createElement("span");score.textContent=p.score.toLocaleString("vi-VN")+" pts · "+p.lives+"♥ · "+(p.crystals||0)+"◇ · "+(p.powerups||0)+" power-ups";
+      const score=document.createElement("span");score.textContent=p.score.toLocaleString("vi-VN")+" pts · "+p.lives+"♥ · "+(p.crystals||0)+"◇ · "+(p.powerups||0)+" vật phẩm · "+(p.rescues||0)+" cứu trợ";
       line.append(rank,score);ui.resultsBody.append(line);
     }
     const mine=(data.ranking||[]).find(p=>p.id===state.id);
@@ -270,8 +271,20 @@ function updateHud(snap){
  ui.time.textContent=Math.floor(snap.remaining/60).toString().padStart(2,"0")+":"+Math.floor(snap.remaining%60).toString().padStart(2,"0");
  ui.wave.textContent=String(snap.wave).padStart(2,"0");
  ui.score.textContent=snap.teamScore.toLocaleString("vi-VN");
+ const objective=$("objective-panel");
+ const coop=state.room?.mode==="coop"&&state.room?.state==="running"&&snap.objective;
+ objective.classList.toggle("hidden",!coop);
+ if(coop){
+   const current=Math.min(snap.objective.current,snap.objective.target),target=Math.max(1,snap.objective.target);
+   $("objective-text").textContent=current+"/"+target+" tinh thể";
+   $("objective-fill").style.width=Math.min(100,current/target*100)+"%";
+   $("objective-status").textContent=snap.objective.completed?"✓ Hoàn thành! Đội đã nhận thưởng +100 điểm/người sống sót.":"Cùng nhặt tinh thể để mở khóa thưởng +100 điểm cho người còn sống.";
+   objective.classList.toggle("completed",snap.objective.completed);
+ }
  const own=snap.players.find(p=>p.id===state.id);
  if(own){
+    $("spectator-banner").classList.toggle("hidden",own.lives>0||state.room?.state!=="running");
+    ui.dash.disabled=own.lives<=0;
     state.ownX=own.x;state.dashReady=own.dash;
     ui.dash.textContent=own.dash>0?"DASH "+Math.ceil(own.dash)+"s":"⚡ DASH";
     $("self-name").textContent=own.name;$("self-score").textContent=own.score.toLocaleString("vi-VN");
@@ -283,12 +296,15 @@ function updateHud(snap){
     }
  }
  if(performance.now()-state.lastBoardDraw>140){state.lastBoardDraw=performance.now();renderLiveRanking(snap.players);}
- ui.ping.textContent=snap.players.length+" PLAYERS · SYNCED";
+ if(state.latency===null)ui.ping.textContent="● "+snap.players.length+" NGƯỜI · ĐANG ĐO MẠNG";
 }
 function resetLobby(){
  state.manual=true;clearTimeout(state.reconnectTimer);
  if(state.socket){state.socket.close(1000,"Left room");state.socket=null;}
  state.room=null;state.snapshot=null;state.latest=null;state.id=null;state.token=null;state.code="";
+ state.lastEventId=0;state.lastMatchId="";state.latency=null;
+ $("objective-panel").classList.add("hidden");$("spectator-banner").classList.add("hidden");
+ $("combat-events").replaceChildren();ui.dash.disabled=false;
  ui.joinControls.classList.remove("hidden");ui.roomControls.classList.add("hidden");
  ui.chatText.disabled=ui.chatSend.disabled=true;
   document.querySelectorAll("[data-emote]").forEach(button=>button.disabled=true);
@@ -388,7 +404,7 @@ function render(now){
  if(snap){
   for(const obj of snap.entities){
     ctx.save();ctx.translate(obj.x,obj.y);
-    const palette={rock:"#c3aaff",crystal:map.accent,shield:"#ff85bd",overdrive:"#ffc16d",magnet:"#94caff",repair:"#87f5a8"};
+    const palette={rock:"#c3aaff",crystal:map.accent,shield:"#ff85bd",overdrive:"#ffc16d",magnet:"#94caff",repair:"#87f5a8",revive:"#95ffe3"};
     const color=palette[obj.type]||map.accent;
     ctx.shadowColor=color;ctx.shadowBlur=reduce?0:16;
     if(obj.type==="rock"){
@@ -403,6 +419,7 @@ function render(now){
       if(obj.type==="magnet")ctx.fillText("U",0,0);
       if(obj.type==="repair")ctx.fillText("+",0,0);
       if(obj.type==="shield")ctx.fillText("◇",0,0);
+      if(obj.type==="revive")ctx.fillText("+",0,0);
     }
     ctx.restore();
    }
