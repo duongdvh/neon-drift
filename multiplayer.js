@@ -449,9 +449,42 @@ function render(now){
  for(let col=-8;col<=8;col++){ctx.beginPath();ctx.moveTo(320+col*3,190);ctx.lineTo(320+col*80,640);ctx.stroke();}
  const snap=state.snapshot;
  if(snap){
+  for(const enemy of snap.foes||[]){
+    ctx.save();ctx.translate(enemy.x,enemy.y);
+    const colors={scout:"#ff9b83",zig:"#ffe184",diver:"#ff6da4",turret:"#b39aff",armored:"#78caff",phantom:"#8ff5c7",boss:"#ff7da7"};
+    const color=colors[enemy.kind]||"#fda0be";
+    ctx.fillStyle=color;ctx.shadowColor=color;ctx.shadowBlur=reduce?0:14;
+    ctx.beginPath();
+    if(enemy.kind==="boss"){
+      ctx.moveTo(0,enemy.r);ctx.lineTo(-22,16);ctx.lineTo(-55,-10);ctx.lineTo(-39,-31);ctx.lineTo(-17,-20);ctx.lineTo(0,-enemy.r);ctx.lineTo(17,-20);ctx.lineTo(39,-31);ctx.lineTo(55,-10);ctx.lineTo(22,16);
+    }else if(enemy.kind==="turret"||enemy.kind==="armored"){
+      for(let i=0;i<8;i++){const a=i*Math.PI/4;i?ctx.lineTo(Math.cos(a)*enemy.r,Math.sin(a)*enemy.r):ctx.moveTo(Math.cos(a)*enemy.r,Math.sin(a)*enemy.r);}
+    }else if(enemy.kind==="diver"){
+      ctx.moveTo(0,enemy.r);ctx.lineTo(-enemy.r,-enemy.r);ctx.lineTo(enemy.r,-enemy.r);
+    }else{
+      ctx.moveTo(0,enemy.r);ctx.lineTo(-enemy.r,-enemy.r/2);ctx.lineTo(0,-enemy.r*.8);ctx.lineTo(enemy.r,-enemy.r/2);
+    }
+    ctx.closePath();ctx.fill();
+    ctx.shadowBlur=0;ctx.fillStyle="#1a233e";ctx.fillRect(-6,-5,12,9);
+    if(enemy.hp<enemy.maxhp&&enemy.kind!=="boss"){
+      ctx.fillStyle="#2a2e49";ctx.fillRect(-enemy.r,-enemy.r-13,enemy.r*2,4);
+      ctx.fillStyle="#9ff9db";ctx.fillRect(-enemy.r,-enemy.r-13,Math.max(0,enemy.r*2*enemy.hp/enemy.maxhp),4);
+    }
+    ctx.restore();
+  }
+  for(const shot of snap.shots||[]){
+    if(shot.side==="ally"){
+      ctx.fillStyle="#87fff0";ctx.shadowColor="#87fff0";ctx.shadowBlur=reduce?0:8;
+      ctx.fillRect(shot.x-2,shot.y-10,4,15);
+    }else{
+      ctx.fillStyle="#ff8f9a";ctx.shadowColor="#ff8299";ctx.shadowBlur=reduce?0:8;
+      ctx.beginPath();ctx.arc(shot.x,shot.y,shot.r||5,0,Math.PI*2);ctx.fill();
+    }
+  }
+  ctx.shadowBlur=0;
   for(const obj of snap.entities){
     ctx.save();ctx.translate(obj.x,obj.y);
-    const palette={rock:"#c3aaff",crystal:map.accent,shield:"#ff85bd",overdrive:"#ffc16d",magnet:"#94caff",repair:"#87f5a8",revive:"#95ffe3"};
+    const palette={rock:"#c3aaff",crystal:map.accent,shield:"#ff85bd",overdrive:"#ffc16d",magnet:"#94caff",repair:"#87f5a8",revive:"#95ffe3",laser:"#8bf0df",rapid:"#ffe19d",nova:"#f6a5ff"};
     const color=palette[obj.type]||map.accent;
     ctx.shadowColor=color;ctx.shadowBlur=reduce?0:16;
     if(obj.type==="rock"){
@@ -467,6 +500,9 @@ function render(now){
       if(obj.type==="repair")ctx.fillText("+",0,0);
       if(obj.type==="shield")ctx.fillText("◇",0,0);
       if(obj.type==="revive")ctx.fillText("+",0,0);
+      if(obj.type==="laser")ctx.fillText("L",0,0);
+      if(obj.type==="rapid")ctx.fillText("⚡",0,0);
+      if(obj.type==="nova")ctx.fillText("✷",0,0);
     }
     ctx.restore();
    }
