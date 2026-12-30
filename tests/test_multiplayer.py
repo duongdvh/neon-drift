@@ -64,9 +64,8 @@ class WebsocketIntegrationTests(unittest.IsolatedAsyncioTestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.previous_db = legacy.DB_PATH
         legacy.DB_PATH = Path(self.tmp.name) / "multiplayer.sqlite3"
-        self.hub = mp.GameHub()
         self.app = mp.make_app()
-        self.app["hub"] = self.hub
+        self.hub = self.app["hub"]
         self.client = TestClient(TestServer(self.app))
         await self.client.start_server()
         self.sockets = []
