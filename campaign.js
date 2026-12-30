@@ -304,7 +304,13 @@ function updateHud(){
 function resizeCanvas(){
  const r=canvas.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2);
  canvas.width=Math.max(1,Math.round(r.width*dpr));canvas.height=Math.max(1,Math.round(r.height*dpr));
- ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);
+ const scale=Math.min(canvas.width/W,canvas.height/H);
+ ctx.setTransform(scale,0,0,scale,(canvas.width-W*scale)/2,(canvas.height-H*scale)/2);
+}
+function pointerX(event){
+ const rect=canvas.getBoundingClientRect();
+ const scale=Math.min(rect.width/W,rect.height/H),leftPad=(rect.width-W*scale)/2;
+ return clamp((event.clientX-rect.left-leftPad)/scale,0,W);
 }
 if("ResizeObserver" in window)new ResizeObserver(resizeCanvas).observe(canvas);else window.addEventListener("resize",resizeCanvas);resizeCanvas();
 function drawShip(x,y,inv=0){
@@ -335,6 +341,7 @@ function drawEnemy(e){
 function render(dt){
  const info=stageInfo(state.level),world=info.world;
  const grd=ctx.createLinearGradient(0,0,W,H);grd.addColorStop(0,world.dark);grd.addColorStop(.6,"#0a1633");grd.addColorStop(1,"#080c1c");
+ ctx.fillStyle="#050b19";ctx.fillRect(-W,-H,W*3,H*3);
  ctx.fillStyle=grd;ctx.fillRect(0,0,W,H);
  const neb=ctx.createRadialGradient(230,200,8,220,200,320);neb.addColorStop(0,world.color+"33");neb.addColorStop(1,"#00000000");ctx.fillStyle=neb;ctx.fillRect(0,0,W,H);
  for(const star of state.stars){
@@ -378,12 +385,12 @@ function controls(){
  canvas.addEventListener("pointerdown",e=>{
   if(state.phase!=="playing")return;
   canvas.setPointerCapture(e.pointerId);
-  const r=canvas.getBoundingClientRect();state.pointer=clamp((e.clientX-r.left)/r.width*W,0,W);
+  state.pointer=pointerX(e);
  });
  canvas.addEventListener("pointermove",e=>{
   if(state.phase!=="playing")return;
   if(e.pointerType==="mouse"||canvas.hasPointerCapture(e.pointerId)){
-   const r=canvas.getBoundingClientRect();state.pointer=clamp((e.clientX-r.left)/r.width*W,0,W);
+   state.pointer=pointerX(e);
   }
  });
  canvas.addEventListener("pointerup",()=>state.pointer=null);
