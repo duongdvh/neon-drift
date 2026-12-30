@@ -129,3 +129,23 @@ a{color:var(--cyan)}.skip{position:fixed;z-index:99;top:-80px;left:8px;backgroun
 
 .field:fullscreen{width:100vw;height:100vh;min-height:100vh;max-height:none;border-radius:0}
 .field:fullscreen canvas{width:100%;height:100%}
+
+
+/* Arena 5.0: readable squad shooter HUD and independent two-thumb mobile controls */
+.shooter-hud{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:center;gap:8px;padding:10px 14px;background:#0f2639;border-bottom:1px solid #3a6475}
+.shooter-hud span{display:flex;align-items:center;gap:7px;white-space:nowrap;color:#adc4d2;font:10px var(--mono)}
+.shooter-hud strong{color:#9ffbe6;font:700 12px var(--mono)}
+.mp-boss-hud{display:flex;gap:11px;align-items:center;padding:9px 12px;background:linear-gradient(95deg,#51233c,#242040);border-bottom:1px solid #ff97aa70;color:#ffd6e2;font:700 10px var(--mono)}
+.mp-boss-hud .boss-track{height:9px;flex:1;border-radius:10px;overflow:hidden;background:#1b162e}
+.mp-boss-hud .boss-track>div{height:100%;width:100%;background:linear-gradient(90deg,#df4982,#ffb58d);transition:width .18s}
+.mp-boss-hud strong{min-width:36px;text-align:right}
+.shooter-touchpad{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px;background:#111e33;justify-content:space-between}
+.shooter-touchpad .touch-group{display:flex;align-items:center;gap:8px}
+.shooter-touchpad .touch-group button{min-width:65px;height:57px;user-select:none;touch-action:none;border-radius:12px;font-size:15px}
+.shooter-touchpad .combat-buttons #fire-button{background:linear-gradient(140deg,#27746e,#20494c);color:#e8fff7;border-color:#8aefd3;min-width:78px;box-shadow:0 0 18px #73f8e519}
+.shooter-touchpad .combat-buttons #nova-button{background:#50325a;border-color:#c389d2;color:#ffe6ff;font-size:12px}
+.shooter-touchpad .auto-attack{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;font:10px var(--mono);color:#c1e7e1;padding:4px 0;line-height:1.4;text-align:center}
+.shooter-touchpad .auto-attack input{width:18px;height:18px;accent-color:#73f8e5}
+@media(max-width:720px){.shooter-hud{grid-template-columns:repeat(4,1fr);gap:5px;padding:8px}.shooter-hud span{font-size:8px}.shooter-hud strong{font-size:10px}.shooter-touchpad .touch-group{gap:5px}.shooter-touchpad .touch-group button{min-width:54px;height:59px}.shooter-touchpad .combat-buttons #fire-button{min-width:66px}}
+@media(max-width:410px){.shooter-touchpad{gap:4px;padding:7px 6px}.shooter-touchpad .touch-group{gap:4px}.shooter-touchpad .touch-group button{min-width:44px;height:54px;font-size:13px}.shooter-touchpad .combat-buttons #fire-button{min-width:58px}.shooter-touchpad .combat-buttons #nova-button{font-size:10px}.shooter-touchpad .combat-buttons #dash-button{font-size:9px}.shooter-touchpad .auto-attack{font-size:8px}.shooter-hud{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:360px){.shooter-touchpad .touch-group button{min-width:40px}.shooter-touchpad .combat-buttons #fire-button{min-width:50px}.shooter-touchpad .combat-buttons #nova-button{font-size:9px}}
