@@ -16,11 +16,15 @@ TYPES = {
     "boss": {"hp": 125, "r": 44, "speed": 22, "fire": 1.0, "score": 1500},
 }
 MAX_FOES, MAX_SHOTS = 28, 140
+WEAPON_MODES = ("laser", "triple", "lightning")
+MAX_WEAPON_LEVEL = 7
+RING_DURATION, RING_COOLDOWN = 5, 25
 
 
 def start_shooter(room):
     room.foes.clear()
     room.shots.clear()
+    room.beams.clear()
     room.enemy_spawn_timer = 1.5
     room.boss_stages.clear()
     room.foe_counter = 0
@@ -29,6 +33,9 @@ def start_shooter(room):
         pilot.firing = False
         pilot.shoot_cooldown = 0
         pilot.weapon_level = 1
+        pilot.weapon_mode = "laser"
+        pilot.ring_until = 0
+        pilot.ring_ready_at = 0
         pilot.kills = 0
         pilot.nova = 2
         pilot.rapid_until = 0
@@ -72,18 +79,21 @@ def destroy_foe(room, enemy, pilot):
     pilot.score += TYPES[enemy["kind"]]["score"]
     room.enemy_kills += 1
     room.emit("kill", pilot, enemy=enemy["kind"], kills=pilot.kills)
+    if pilot.kills % 7 == 0 and pilot.weapon_level < MAX_WEAPON_LEVEL:
+        pilot.weapon_level += 1
+        room.emit("weapon_up", pilot, level=pilot.weapon_level)
     if enemy["kind"] == "boss":
         pilot.boss_kills += 1
         room.emit("boss", pilot, label="Enemy flagship defeated")
         # Server-generated loot; existing collector handles shield/repair/overdrive etc.
-        for index, kind in enumerate(("shield", "overdrive", "laser", "nova")):
+        for index, kind in enumerate(("shield", "overdrive", "laser", "nova", "ring")):
             room.next_id += 1
             room.entities.append({"id": room.next_id, "type": kind,
                                   "x": max(24, min(616, enemy["x"]+(index-2)*26)),
                                   "y": enemy["y"], "r": 13, "speed": 105})
     elif room.rng.random() < .24:
         room.next_id += 1
-        kind = room.rng.choice(["crystal", "shield", "laser", "rapid", "nova"])
+        kind = room.rng.choice(["crystal", "shield", "laser", "rapid", "nova", "ring"])
         room.entities.append({"id": room.next_id, "type": kind,
                               "x": enemy["x"], "y": enemy["y"], "r": 13, "speed": 125})
 
@@ -94,11 +104,91 @@ def nova(room, pilot):
         return False
     pilot.nova -= 1
     room.shots[:] = [s for s in room.shots if s["side"] == "ally"]
+    room.beams.clear()
     for enemy in list(room.foes):
         enemy["hp"] -= 21 if enemy["kind"] == "boss" else 99
         if enemy["hp"] <= 0:
             destroy_foe(room, enemy, pilot)
     room.emit("nova", pilot, charges=pilot.nova)
+    return True
+
+
+def ring(room, pilot):
+    """Five-second safe perimeter, server-validated 25-second cooldown."""
+    if (room.state != "running" or not pilot.connected or pilot.lives <= 0
+            or pilot.ring_ready_at > room.elapsed or pilot.ring_until > room.elapsed):
+        return False
+    pilot.ring_until = room.elapsed + RING_DURATION
+    pilot.ring_ready_at = room.elapsed + RING_COOLDOWN
+    room.shots[:] = [
+        s for s in room.shots
+        if s["side"] == "ally" or (s["x"] - pilot.x) ** 2 + (s["y"] - pilot.y) ** 2 > 115 ** 2
+    ]
+    room.emit("ring", pilot, duration=RING_DURATION)
+    return True
+
+
+def collect_falling(room, pilot, entity):
+    """Shooting a falling item gives the same gameplay benefit as catching it."""
+    if entity not in room.entities or not pilot.connected or pilot.lives <= 0:
+        return False
+    kind = entity["type"]
+    room.entities.remove(entity)
+    if kind == "rock":
+        pilot.score += 30
+        room.emit("meteor", pilot, points=30)
+        if room.rng.random() < .19 and len(room.entities) < 120:
+            room.next_id += 1
+            room.entities.append({"id": room.next_id, "type": "crystal",
+                                  "x": entity["x"], "y": entity["y"], "r": 13, "speed": 110})
+        return True
+    if kind == "crystal":
+        pilot.crystals += 1
+        pilot.score += 20 if room.mode == "race" else 15
+        room.mission_crystals += 1
+        if room.mode == "coop" and not room.mission_completed and room.mission_crystals >= room.mission_target:
+            room.mission_completed = True
+            for teammate in room.players.values():
+                if teammate.connected and teammate.lives > 0:
+                    teammate.score += 100
+                    teammate.mission_bonus += 100
+            room.emit("mission", pilot, bonus=100)
+        else:
+            room.emit("crystal_shot", pilot)
+        return True
+    pilot.powerups += 1
+    if kind == "shield":
+        pilot.shield = True
+        pilot.score += 5
+    elif kind == "repair":
+        pilot.lives = min(3, pilot.lives + 1)
+    elif kind == "overdrive":
+        pilot.overdrive_until = room.elapsed + 7
+    elif kind == "magnet":
+        pilot.magnet_until = room.elapsed + 9
+    elif kind == "laser":
+        pilot.weapon_level = min(MAX_WEAPON_LEVEL, pilot.weapon_level + 1)
+    elif kind == "rapid":
+        pilot.rapid_until = room.elapsed + 9
+    elif kind == "nova":
+        pilot.nova = min(4, pilot.nova + 1)
+    elif kind == "ring":
+        pilot.ring_until = max(pilot.ring_until, room.elapsed + RING_DURATION)
+        pilot.ring_ready_at = max(pilot.ring_ready_at, room.elapsed + RING_COOLDOWN)
+    elif kind == "revive":
+        teammate = next((p for p in room.players.values()
+                         if p.id != pilot.id and p.connected and p.lives <= 0), None)
+        if teammate:
+            teammate.lives = 1
+            teammate.invulnerable = 2.5
+            teammate.x = max(18, min(622, pilot.x + 40))
+            teammate.direction = 0
+            pilot.rescues += 1
+            pilot.score += 35
+            room.emit("rescue", pilot, teammate=teammate.name)
+        else:
+            pilot.shield = True
+    room.emit("powerup", pilot, item=kind)
     return True
 
 
