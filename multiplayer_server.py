@@ -743,7 +743,7 @@ async def static_multiplayer_redirect(request):
 
 async def static(request):
     path = request.match_info.get("name", "index.html")
-    if path not in {"index.html", "multiplayer.html", "campaign.html", "campaign.js", "campaign.css",
+    if path not in {"index.html", "multiplayer.html", "farm.html", "farm.js", "farm.css", "farm-core.mjs", "hangar-core.mjs", "campaign.html", "campaign.js", "campaign.css",
                     "shooter-core.mjs", "game.js", "style.css", "multiplayer.js",
                     "multiplayer.css", "favicon.svg"}:
         raise web.HTTPNotFound()
