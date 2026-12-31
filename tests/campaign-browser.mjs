@@ -12,6 +12,12 @@ try{
   assert.equal(await page.locator("#world-tabs button").count(),6);
   assert.equal(await page.locator("#stage-grid .stage").count(),3);
   assert.equal(await page.locator("#upgrade-list .upgrade-card").count(),4);
+  assert.equal(await page.locator(".weapon-option").count(),3);
+  await page.locator("#weapon-triple").click();
+  assert.equal(await page.locator("#weapon-triple").getAttribute("aria-pressed"),"true");
+  await page.locator("#weapon-lightning").click();
+  assert.equal(await page.locator("#weapon-lightning").getAttribute("aria-pressed"),"true");
+  await page.locator("#weapon-laser").click();
   assert.equal(await page.locator("#stage-grid .stage").first().isEnabled(),true);
   assert.equal(await page.locator("#stage-grid .stage").nth(1).isEnabled(),false);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,"horizontal overflow "+size.width);
@@ -23,6 +29,13 @@ try{
   await page.waitForFunction(()=>window.neonCampaignDebug?.().phase==="playing");
   await page.waitForTimeout(850);
   assert.ok((await page.evaluate(()=>window.neonCampaignDebug().shots))>0,"auto fire");
+  await page.locator("#weapon-triple").click();
+  await page.waitForFunction(()=>window.neonCampaignDebug().weapon==="triple");
+  await page.locator("#weapon-lightning").click();
+  await page.waitForFunction(()=>window.neonCampaignDebug().weapon==="lightning");
+  await page.locator("#ring-button").click();
+  assert.ok((await page.evaluate(()=>window.neonCampaignDebug().ringActive))>0);
+  assert.equal(await page.locator("#ring-button").isDisabled(),true);
   await page.waitForFunction(()=>window.neonCampaignDebug().wave>=1);
   await page.locator("#nova-button").click();
   assert.match(await page.locator("#nova-count").textContent(),/1/);
