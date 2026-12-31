@@ -56,7 +56,7 @@ export function sanitizeHangar(raw){
  base.best=legacy.best;
  base.upgrades=legacy.upgrades;
  base.totalKills=clamp(Math.floor(Number(raw.totalKills)||0),0,100000000);
- base.coins=clamp(Math.floor(Number(raw.coins)||0),0,1000000000);
+ base.coins=Number.isFinite(Number(raw.coins))?clamp(Math.floor(Number(raw.coins)),0,1000000000):0;
  for(const [field,items,defaultId] of [
   ["ownedShips",SHIPS,"swift"],["ownedColors",COLORS,"mint"],["ownedSkills",SKILLS,null]]){
    const ids=new Set(items.map(i=>i.id));
