@@ -32,3 +32,9 @@ Desktop controls: A/D or arrows, Space fire, 1/2/3 select weapons, R safety ring
 Verify with `node tests/farm-rules.mjs` and `python -m unittest discover -s tests -p 'test_*.py' -v`. GitHub Actions also tests four Chromium viewport widths.
 
 **Limitations:** HA currency uses local browser storage, not verified multi-device online accounts or real money. Clearing site storage may erase purchases and progress.
+
+## Patch 7.1 — Reliable endless boss waves
+
+- Rapid progression across multiple waves now queues every fifth-wave boss (5/10/15/...), including when the enemy field is temporarily full.
+- Bosses fire fan volleys from wave 5, cross patterns from wave 10 and rotating spiral patterns from wave 15. Enraged bosses fire denser volleys, and HP still scales with wave.
+- Regression checks for skipped waves and weapon patterns run in `node tests/farm-rules.mjs`.
