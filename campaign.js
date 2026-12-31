@@ -1,4 +1,4 @@
-import {WORLDS,ENEMIES,POWERUPS,UPGRADES,LEVEL_COUNT,clamp,stageInfo,wavePlan,circleHit,upgradePrice,sanitizeProgress} from "./shooter-core.mjs";
+import {WORLDS,ENEMIES,POWERUPS,UPGRADES,LEVEL_COUNT,WEAPONS,MAX_WEAPON_LEVEL,RING_DURATION,RING_COOLDOWN,validWeapon,weaponDamage,weaponCooldown,clamp,stageInfo,wavePlan,circleHit,upgradePrice,sanitizeProgress} from "./shooter-core.mjs";
 "use strict";
 /* Neon Drift Galactic Assault. Original Canvas sprites; offline solo play after assets load. */
 const $=id=>document.getElementById(id),W=420,H=700;
@@ -11,13 +11,13 @@ const ui={
  next:$("next-button"),resultTitle:$("result-title"),resultCopy:$("result-copy"),resultIcon:$("result-icon"),
  resultStats:$("result-stats"),resultStars:$("result-stars"),progress:$("progress-label"),coins:$("coins-label"),
  worlds:$("world-tabs"),worldInfo:$("world-info"),stages:$("stage-grid"),upgrades:$("upgrade-list"),
- auto:$("auto-fire"),nova:$("nova-count"),field:$("playfield"),sound:$("sound-toggle")
+ auto:$("auto-fire"),nova:$("nova-count"),field:$("playfield"),sound:$("sound-toggle"),weaponLevel:$("weapon-level"),ring:$("ring-button"),ringStatus:$("ring-status")
 };
 const savedKey="neon-assault-v5",settingsKey="neon-assault-settings";
 let progress;
 try{progress=sanitizeProgress(JSON.parse(localStorage.getItem(savedKey)||"null"));}catch{progress=sanitizeProgress(null);}
-let settings={sound:false,auto:true};
-try{const x=JSON.parse(localStorage.getItem(settingsKey)||"{}");if(typeof x.sound==="boolean")settings.sound=x.sound;if(typeof x.auto==="boolean")settings.auto=x.auto;}catch{}
+let settings={sound:false,auto:true,weapon:"laser"};
+try{const x=JSON.parse(localStorage.getItem(settingsKey)||"{}");if(typeof x.sound==="boolean")settings.sound=x.sound;if(typeof x.auto==="boolean")settings.auto=x.auto;if(validWeapon(x.weapon))settings.weapon=x.weapon;}catch{}
 let reduced=matchMedia("(prefers-reduced-motion: reduce)").matches, audioCtx=null,noticeTimeout=0,bannerTimeout=0;
 const rand=(a,b)=>a+Math.random()*(b-a),clock=n=>String(Math.floor(n/60)).padStart(2,"0")+":"+String(Math.floor(n%60)).padStart(2,"0");
 const write=()=>{try{localStorage.setItem(savedKey,JSON.stringify(progress));}catch{}};
@@ -26,8 +26,8 @@ const state={
  phase:"menu",level:progress.unlocked,world:0,selectedWorld:Math.floor((progress.unlocked-1)/3),wave:0,
  t:0,score:0,earned:0,kills:0,shots:0,damageTaken:0,combo:0,lastKill:-100,
  player:{x:210,y:615,r:16,lives:3,shield:0,invuln:0},
- enemies:[],bullets:[],hostile:[],drops:[],particles:[],texts:[],stars:Array.from({length:100},()=>({x:rand(0,W),y:rand(0,H),r:rand(.5,2),speed:rand(8,34)})),
- queue:[],spawnWait:0,waveDelay:-1,fireCooldown:0,rapid:0,spread:0,overdrive:0,nova:2,flash:0,
+ enemies:[],bullets:[],hostile:[],drops:[],hazards:[],beams:[],particles:[],texts:[],stars:Array.from({length:100},()=>({x:rand(0,W),y:rand(0,H),r:rand(.5,2),speed:rand(8,34)})),
+ queue:[],spawnWait:0,waveDelay:-1,fireCooldown:0,rapid:0,spread:0,overdrive:0,nova:2,flash:0,weapon:settings.weapon,weaponLevel:1,ringActive:0,ringCooldown:0,hazardClock:3,fallenHits:0,
  keys:new Set(),buttons:{left:false,right:false,fire:false},pointer:null,last:0,lastHUD:0
 };
 let frame=0;
@@ -121,7 +121,9 @@ function resetGame(){
  state.t=state.score=state.earned=state.kills=state.shots=state.damageTaken=state.combo=0;
  state.lastKill=-100;state.wave=0;state.queue=[];state.spawnWait=0;state.waveDelay=-1;state.fireCooldown=0;
  state.rapid=state.spread=state.overdrive=0;state.nova=2;state.flash=0;state.lastHUD=0;
- state.enemies=[];state.bullets=[];state.hostile=[];state.drops=[];state.particles=[];state.texts=[];
+ state.weapon=settings.weapon;state.weaponLevel=Math.min(MAX_WEAPON_LEVEL,1+progress.upgrades.cannon);
+ state.ringActive=state.ringCooldown=0;state.hazardClock=2.5;state.fallenHits=0;
+ state.enemies=[];state.bullets=[];state.hostile=[];state.drops=[];state.hazards=[];state.beams=[];state.particles=[];state.texts=[];
  state.keys.clear();state.pointer=null;
  state.player={x:W/2,y:H-85,r:16,lives:3+progress.upgrades.armor,shield:0,invuln:2};
  const info=stageInfo(state.level);state.world=info.worldIndex;
@@ -156,12 +158,41 @@ function spawnEnemy(spec){
  });
 }
 function firePlayer(){
- const p=state.player,damage=1+progress.upgrades.cannon+(state.overdrive>0?1:0),spread=state.spread>0;
- for(const vx of spread?[-145,0,145]:[0]){
-  state.bullets.push({x:p.x,y:p.y-22,r:4,vx,vy:-500,damage});
+ const p=state.player,mode=state.weapon,level=state.weaponLevel;
+ const damage=weaponDamage(mode,level,state.overdrive>0);
+ if(mode==="lightning"){
+  const targets=[...state.enemies.map(value=>({type:"enemy",value})),
+   ...state.hazards.map(value=>({type:"hazard",value})),
+   ...state.drops.map(value=>({type:"drop",value})),
+   ...state.hostile.map(value=>({type:"hostile",value}))];
+  let from={x:p.x,y:p.y-22};
+  const maxChains=1+Math.floor(level/3);
+  for(let chain=0;chain<maxChains;chain++){
+   let nearest=null,distance=chain===0?550:205;
+   for(const target of targets){
+    const d=Math.hypot(target.value.x-from.x,target.value.y-from.y);
+    if(d<distance){nearest=target;distance=d;}
+   }
+   if(!nearest)break;
+   targets.splice(targets.indexOf(nearest),1);
+   const target=nearest.value;
+   state.beams.push({x:from.x,y:from.y,tx:target.x,ty:target.y,life:.17});
+   if(nearest.type==="enemy")damageEnemy(target,damage+1);
+   else if(nearest.type==="hazard")destroyHazard(target,damage+1);
+   else if(nearest.type==="drop"){if(state.drops.includes(target)){state.drops.splice(state.drops.indexOf(target),1);collect(target);}}
+   else{const i=state.hostile.indexOf(target);if(i>=0)state.hostile.splice(i,1);}
+   from={x:target.x,y:target.y};
+  }
+  if(!state.beams.length)state.beams.push({x:p.x,y:p.y-22,tx:p.x,ty:0,life:.12});
+ }else{
+  const triple=mode==="triple"||state.spread>0;
+  for(const vx of triple?[-160,0,160]:[0]){
+   state.bullets.push({x:p.x,y:p.y-22,r:level>=5?5:4,vx,vy:-(540+level*9),damage,mode});
+  }
  }
- if(state.bullets.length>120)state.bullets.splice(0,state.bullets.length-120);
- state.shots++;state.fireCooldown=(state.rapid>0?.12:.23);if(state.shots%3===0)sound(820,.035);
+ if(state.bullets.length>145)state.bullets.splice(0,state.bullets.length-145);
+ state.shots++;state.fireCooldown=weaponCooldown(mode,level,state.rapid>0);
+ if(state.shots%3===0)sound(mode==="lightning"?390:820,.05);
 }
 function bomb(){
  if(state.phase!=="playing"||state.nova<=0)return;
