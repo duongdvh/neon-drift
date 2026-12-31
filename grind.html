@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090f21"><meta name="description" content="Neon Drift HA Farm: khu cày HA vô tận, máy bay, màu sơn, kỹ năng và kho nâng cấp cá nhân.">
+<title>HA Farm · Neon Drift</title><link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/grind.css?v=7"><script type="module" src="/grind.js?v=7"></script></head>
+<body>
+<a class="skip" href="#arena">Bỏ qua điều hướng</a><div class="background-shape" aria-hidden="true"></div>
+<div class="wrap">
+<header class="site-nav">
+ <a class="brand" href="/"><span class="brand-n">N</span><span><strong>NEON DRIFT</strong><small>HA FARM · SINGLE PLAYER</small></span></a>
+ <nav class="nav-links" aria-label="Các chế độ chơi"><a class="current" href="/grind.html">◈ CÀY XU HA</a><a href="/campaign.html">✦ CHIẾN DỊCH</a><a href="/multiplayer.html">🌐 CHƠI CÙNG BẠN</a></nav>
+ <div class="wallet" aria-label="Ví xu HA"><span>VÍ PHI CÔNG</span><strong id="wallet">0 HA</strong></div>
+</header>
+<section class="hero">
+ <div><span class="eyebrow">THE INFINITE FRONTIER · SOLO ARENA</span><h1>CÀY HA.<br><em>NÂNG TÀU.</em> VƯỢT GIỚI HẠN.</h1><p>Một bản đồ dành riêng để cày một mình. Quái và đạn xuất hiện ngẫu nhiên khắp sân. Hạ địch để nhận <b>HA</b> ngay, mua phi thuyền mới, mở màu độc quyền, nâng cấp sức mạnh và chinh phục vô hạn vòng đấu.</p>
+ <div class="hero-tagrow"><span>∞ WAVE VÔ TẬN</span><span>10 PHI THUYỀN</span><span>12 MÀU SƠN</span><span>7 KỸ NĂNG</span></div></div>
+ <div class="hero-records"><div><span>KỶ LỤC WAVE</span><strong id="best-wave">00</strong></div><div><span>QUÁI BỊ HẠ</span><strong id="best-kills">00</strong></div><div><span>TỔNG HA TÍCH LŨY</span><strong id="earned-ha">0 HA</strong></div></div>
+</section>
+<main class="layout">
+ <section class="flight-panel" id="arena" aria-label="Đấu trường HA vô tận">
+  <div class="panel-top"><div><span class="eyebrow">01 / ENDLESS ARENA</span><h2>Infinite Frontier</h2></div><span id="status" class="status">SẴN SÀNG</span></div>
+  <div class="hud"><div><small>WAVE</small><strong id="wave">01</strong></div><div><small>ĐIỂM</small><strong id="score">000000</strong></div><div><small>QUÁI HẠ</small><strong id="kills">00</strong></div><div><small>MẠNG</small><strong id="lives">♥ ♥ ♥</strong></div><div><small>HA TRẬN NÀY</small><strong id="session-ha">0 HA</strong></div></div>
+  <div class="arena" id="arena-box">
+   <canvas id="battle" width="420" height="700" aria-label="Bản đồ HA Farm: kéo để lái, bắn tự động, dùng kỹ năng và né đạn rơi."></canvas>
+   <div class="boss-bar hidden" id="boss-bar"><span>☠ BOSS WAVE <b id="boss-wave">05</b></span><div><i id="boss-fill"></i></div><strong id="boss-health">100%</strong></div>
+   <p id="event-message" class="event hidden" role="status" aria-live="polite"></p>
+   <div class="overlay" id="start-overlay"><div class="overlay-emblem">✦</div><span class="eyebrow">HA SOLO FARM · PHÒNG RIÊNG</span><h2>ĐẤU TRƯỜNG<br>VÔ TẬN</h2><p>Chiến đấu bao lâu tùy sức. Bắn hạ quái và boss, lấy HA tức thì. Vật phẩm rơi và đạn địch xuất hiện ở nhiều vị trí ngẫu nhiên — không có màn cuối.</p>
+    <div class="loadout-preview"><div><span>MÁY BAY</span><strong id="loadout-ship">Falcon I</strong></div><div><span>KỸ NĂNG</span><strong id="loadout-skill">Ion Pulse</strong></div></div>
+    <button id="start-button" class="primary" type="button">🚀 BẮT ĐẦU CÀY HA</button><a href="#shop" class="quiet-link">◈ Mở Hangar / Cửa hàng</a></div>
+   <div class="overlay hidden" id="pause-overlay"><div class="overlay-emblem">Ⅱ</div><h2>TẠM DỪNG</h2><p>Thành tích HA đã được lưu trên trình duyệt. Tiếp tục hoặc kết thúc chuyến bay để mua nâng cấp.</p><button id="resume-button" class="primary" type="button">▶ TIẾP TỤC</button><button id="cashout-button" class="secondary" type="button">✓ KẾT THÚC · NHẬN HA</button></div>
+   <div class="overlay hidden" id="result-overlay"><div class="overlay-emblem" id="result-symbol">★</div><h2 id="result-title">BẢNG THÀNH TÍCH</h2><p id="result-copy">HA đã được cộng vào ví của bạn.</p><div id="result-stats" class="result-stats"></div><button id="again-button" class="primary" type="button">↻ CÀY TIẾP</button><button id="shop-button" class="secondary" type="button">◈ ĐẾN CỬA HÀNG</button></div>
+  </div>
+  <div class="weapon-palette" role="group" aria-label="Chọn loại súng"><div><span>VŨ KHÍ</span><strong id="weapon-level">LEVEL 1 / 7</strong></div><button type="button" class="selected" id="gun-laser" aria-pressed="true">Ⅰ LASER<small>MỘT TIA</small></button><button type="button" id="gun-triple" aria-pressed="false">Ⅲ TRIPLE<small>BA TIA</small></button><button type="button" id="gun-lightning" aria-pressed="false">ϟ THUNDER<small>ĐẠN SÉT</small></button></div>
+  <div class="touchbar"><div class="dpad"><button id="left" type="button" aria-label="Di chuyển trái">◀</button><button id="right" type="button" aria-label="Di chuyển phải">▶</button></div><div class="touch-info"><span>CHẠM / KÉO TRÊN BẢN ĐỒ ĐỂ LÁI</span><label><input id="auto-fire" type="checkbox" checked> BẮN TỰ ĐỘNG</label></div><div class="actions"><button id="fire" type="button">◎ BẮN</button><button id="ability" type="button">◎ PULSE <small id="ability-cooldown">SẴN SÀNG</small></button></div></div>
+  <div class="flight-footer"><span>←/→ hoặc A/D: LÁI</span><span>SPACE: BẮN</span><span>Q: KỸ NĂNG</span><span>1/2/3: SÚNG</span><button id="pause" type="button">Ⅱ TẠM DỪNG</button><button id="fullscreen" type="button">⛶ TOÀN MÀN</button></div>
+ </section>
+ <aside class="side">
+  <section class="shop-panel" id="shop">
+   <div class="shop-head"><div><span class="eyebrow">02 / HA EXCHANGE</span><h2>Hangar · Cửa hàng</h2></div><div class="shop-balance" id="shop-wallet">0 HA</div></div>
+   <p class="shop-intro">Cày quái, kiếm HA, mua máy bay và kỹ năng. Tất cả đồ đã sở hữu và xu được lưu trong trình duyệt này.</p>
+   <div class="shop-tabs" role="tablist" aria-label="Danh mục cửa hàng">
+    <button type="button" class="active" id="tab-ships" role="tab" aria-selected="true">✈ TÀU</button>
+    <button type="button" id="tab-paints" role="tab" aria-selected="false">◈ MÀU</button>
+    <button type="button" id="tab-skills" role="tab" aria-selected="false">ϟ KỸ NĂNG</button>
+    <button type="button" id="tab-upgrades" role="tab" aria-selected="false">⇧ NÂNG CẤP</button>
+   </div>
+   <div id="shop-items" class="shop-items" role="tabpanel"></div>
+   <div class="shop-notice" id="shop-notice" role="status" aria-live="polite">Chọn món để mua hoặc trang bị.</div>
+  </section>
+  <section class="info-panel"><span class="eyebrow">PILOT BRIEFING</span><h2>Luật cày HA</h2>
+   <div class="info-lines"><p><b>01</b> Cứ mỗi địch bị hạ, bạn nhận HA trực tiếp theo độ khó và chuỗi combo.</p><p><b>02</b> Cứ 5 wave sẽ có boss. Wave càng cao, quái càng mạnh và rơi nhiều đạn.</p><p><b>03</b> Đạn địch, chip súng, kiện tiếp tế và đá xuất hiện ở tọa độ ngẫu nhiên trên bản đồ.</p><p><b>04</b> Mua 10 tàu với đặc tính khác nhau, 12 màu sơn và 7 kỹ năng trong Hangar.</p><p><b>05</b> Xu HA được lưu tức thì khi nhận, nên đóng trình duyệt không làm mất HA đã kiếm.</p></div>
+   <button id="help-button" class="secondary" type="button">? HƯỚNG DẪN CHI TIẾT</button>
+  </section>
+ </aside>
+</main>
+<footer><span>NEON DRIFT · HA FARM 7.0</span><span>CHƠI ĐƠN / KHÔNG DÙNG PHÒNG ONLINE / TIẾN ĐỘ LƯU CỤC BỘ</span></footer>
+</div>
+<dialog id="help-dialog"><div class="dialog-head"><h2>HƯỚNG DẪN HA FARM</h2><button id="close-help" type="button" aria-label="Đóng">✕</button></div>
+ <p><strong>Chơi một mình:</strong> Đây là chế độ riêng biệt với Multiplayer và Chiến dịch. Đấu trường chỉ có một bản đồ vô tận, không có màn cuối. Mỗi 5 wave xuất hiện boss.</p>
+ <p><strong>HA:</strong> Hạ quái, bắn vật thể rơi, qua wave và đánh boss để nhận HA. Tiền lưu trực tiếp trong trình duyệt tại thiết bị đó; không chuyển được sang điện thoại khác hay server.</p>
+ <p><strong>Điều khiển:</strong> A/D hoặc ←/→ / kéo trên sân để lái; Space hoặc BẮN để tấn công; 1/2/3 chọn súng Laser/Triple/Thunder; Q dùng kỹ năng đang trang bị; P/Esc tạm dừng.</p>
+ <p><strong>Hangar:</strong> Dùng HA để mua máy bay, màu sơn, kỹ năng và nâng cấp từng máy bay. Sản phẩm mua một lần có thể trang bị lại miễn phí. Đồ không được mua khi trận đang diễn ra.</p>
+ <p><strong>Vật phẩm rơi:</strong> Tiếp tế xuất hiện ngẫu nhiên ngay cả khi chưa hạ quái. Thu bằng cách chạm hoặc bắn vào. Đạn địch có thể xuất hiện theo từng đợt từ nhiều vị trí trên đầu bản đồ — hãy né hoặc bắn chặn.</p>
+ <button class="primary" id="help-done" type="button">ĐÃ HIỂU · CẤT CÁNH</button>
+</dialog>
+</body></html>
