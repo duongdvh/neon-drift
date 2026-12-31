@@ -4,6 +4,10 @@
 
 **An original browser arcade space shooter** with classic formation-shooter gameplay inspiration, original geometric Canvas assets and no third-party copyrighted game sprites.
 
+## ◇ HA Farm 7.0 · Shared HA credits and player HP
+
+A separate [endless HA farming map](README_FARM.en.md) now lives at `/farm.html`, with permanent ships, paints and skills shared with the campaign **in the same browser**. The 18-stage campaign has a visible player HP bar with incremental damage; later bosses have increased HP.
+
 ## 🔫 Armory 6.0 — all falling objects are shootable
 
 Campaign and multiplayer now support firing at **enemies, bosses, meteors, crystals, supply crates, dropped powerups, and hostile projectiles**. Shooting collectibles applies their benefits without requiring a ship collision; friendly bullets can intercept hostile shots. Lightning chains between eligible targets.
