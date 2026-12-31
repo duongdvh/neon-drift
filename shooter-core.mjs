@@ -79,18 +79,38 @@ export function upgradePrice(id,level){
  return item.base*(level+1);
 }
 export function initialProgress(){
- return {unlocked:1,coins:0,best:{},stars:{},upgrades:{cannon:0,armor:0,engine:0,magnet:0},totalKills:0};
+ return {unlocked:1,coins:0,best:{},stars:{},upgrades:{cannon:0,armor:0,engine:0,magnet:0},totalKills:0,
+  hangar:{ships:["falcon"],paints:["mint"],skills:["pulse"],selectedShip:"falcon",selectedPaint:"mint",selectedSkill:"pulse",shipLevels:{falcon:0},bestWave:0,bestKills:0,flights:0,totalEarned:0}};
 }
 export function sanitizeProgress(raw){
  const p=initialProgress();
  if(!raw||typeof raw!=="object"||Array.isArray(raw))return p;
  p.unlocked=clamp(Math.floor(Number(raw.unlocked)||1),1,LEVEL_COUNT);
- p.coins=clamp(Math.floor(Number(raw.coins)||0),0,999999);
+ p.coins=clamp(Math.floor(Number(raw.coins)||0),0,99999999);
  p.totalKills=clamp(Math.floor(Number(raw.totalKills)||0),0,999999);
  for(const item of UPGRADES)p.upgrades[item.id]=clamp(Math.floor(Number(raw.upgrades?.[item.id])||0),0,item.max);
  for(let n=1;n<=LEVEL_COUNT;n++){
    p.best[n]=clamp(Math.floor(Number(raw.best?.[n])||0),0,99999999);
    p.stars[n]=clamp(Math.floor(Number(raw.stars?.[n])||0),0,3);
  }
+ const hangar=raw.hangar&&typeof raw.hangar==="object"?raw.hangar:{};
+ const ships=["falcon","interceptor","viper","guardian","thunder","specter","phoenix","titan","aurora","harvester"];
+ const paints=["mint","violet","gold","rose","ice","lime","coral","ocean","white","amber","magenta","crimson"];
+ const skills=["pulse","ring","nova","freeze","repair","magnet","overdrive"];
+ const validList=(rawList,allow,free)=>[free,...(Array.isArray(rawList)?rawList:[]).filter(x=>typeof x==="string"&&allow.includes(x))].filter((v,i,a)=>a.indexOf(v)===i);
+ p.hangar.ships=validList(hangar.ships,ships,"falcon");
+ p.hangar.paints=validList(hangar.paints,paints,"mint");
+ p.hangar.skills=validList(hangar.skills,skills,"pulse");
+ p.hangar.selectedShip=p.hangar.ships.includes(hangar.selectedShip)?hangar.selectedShip:"falcon";
+ p.hangar.selectedPaint=p.hangar.paints.includes(hangar.selectedPaint)?hangar.selectedPaint:"mint";
+ p.hangar.selectedSkill=p.hangar.skills.includes(hangar.selectedSkill)?hangar.selectedSkill:"pulse";
+ p.hangar.shipLevels={};
+ for(const id of ships){
+  if(p.hangar.ships.includes(id))p.hangar.shipLevels[id]=clamp(Math.floor(Number(hangar.shipLevels?.[id])||0),0,5);
+ }
+ p.hangar.bestWave=clamp(Math.floor(Number(hangar.bestWave)||0),0,9999);
+ p.hangar.bestKills=clamp(Math.floor(Number(hangar.bestKills)||0),0,9999999);
+ p.hangar.flights=clamp(Math.floor(Number(hangar.flights)||0),0,999999);
+ p.hangar.totalEarned=clamp(Math.floor(Number(hangar.totalEarned)||0),0,99999999);
  return p;
 }
