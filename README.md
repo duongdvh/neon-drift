@@ -1,5 +1,10 @@
 <p align="right"><a href="./README.md"><img src="https://img.shields.io/badge/VN-Ti%E1%BA%BFng%20Vi%E1%BB%87t-138c78?style=for-the-badge" alt="Tiếng Việt"></a> <a href="./README.en.md"><img src="https://img.shields.io/badge/EN-English-355d91?style=for-the-badge" alt="English"></a></p>
 
+## ◇ HA Infinite Farm 7.0 · Chế độ cày xu độc lập
+
+**Mới:** [HA Farm (Tiếng Việt)](README_FARM.md) · [English](README_FARM.en.md). Một map **solo vô tận** có boss mỗi 5 wave, thanh HP, vật phẩm rơi ngẫu nhiên, xu HA thưởng theo thành tích, 8 tàu, 10 màu, 6 kỹ năng và các nâng cấp vĩnh viễn. Dùng ví HA và tàu đã mua trong chiến dịch 18 màn **trên cùng trình duyệt**. Mở **`/farm.html`**.
+
+
 # NEON DRIFT · Arcade Edition 2.0
 
 **Game arcade điều khiển phi thuyền, né thiên thạch, thu thập tinh thể và chinh phục vành đai neon.**

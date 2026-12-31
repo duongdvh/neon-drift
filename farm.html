@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#071327"><meta name="description" content="Neon Drift HA Farm: bản đồ cày xu HA vô tận, mua phi thuyền, màu sơn, kỹ năng, nâng cấp và đánh boss.">
+<title>HA Infinite Farm · NEON DRIFT</title><link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/farm.css?v=7"><script type="module" src="/farm.js?v=7"></script></head>
+<body><a class="skip" href="#farm-arena">Bỏ qua điều hướng</a>
+<div class="ambient" aria-hidden="true"></div><div class="wrap">
+<header class="header"><a class="brand" href="/"><span class="mark">N</span><span><b>NEON DRIFT</b><small>HA INFINITE FARM</small></span></a>
+<nav aria-label="Điều hướng chế độ"><a href="/campaign.html">🚀 Chiến dịch 18 màn</a><a href="/multiplayer.html">🌐 Chơi cùng bạn bè</a><a href="#shop">◇ Hangar HA</a></nav>
+<div class="wallet" aria-live="polite"><span>VÍ XU HA</span><b id="ha-balance">◇ 0 HA</b></div></header>
+<section class="intro"><div><span class="eyebrow">SOLO FARM · ONE MAP · INFINITE WAVES</span><h1>CÀY XU <em>KHÔNG GIỚI HẠN.</em></h1>
+<p>Một bản đồ chỉ dành cho phi công chơi một mình. Quái xuất hiện liên tục, boss mạnh dần mỗi 5 đợt, vật phẩm và đạn rơi ngẫu nhiên. Hạ quái kiếm xu <strong>HA</strong> để mua tàu, mở kỹ năng và nâng cấp vĩnh viễn.</p></div>
+<div class="intro-numbers"><div><strong>∞</strong><small>WAVE VÔ TẬN</small></div><div><strong>8</strong><small>PHI THUYỀN</small></div><div><strong>6</strong><small>KỸ NĂNG</small></div></div></section>
+<main class="page-grid">
+<section id="farm-arena" class="arena panel">
+<div class="arena-heading"><div><span class="eyebrow">ĐẤU TRƯỜNG RIÊNG · HA MINING RIFT</span><h2>Vành đai tinh vân HA</h2></div><span class="status" id="game-status">SẴN SÀNG</span></div>
+<div class="pilot-bar"><span>GIÁP PHI THUYỀN</span><div class="hp-track" role="progressbar" id="hp-track" aria-label="Máu phi thuyền" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><div id="hp-fill"></div></div><b id="hp-label">100 / 100 HP</b></div>
+<div class="stats"><div><small>ĐỢT QUÁI</small><b id="wave-label">01</b></div><div><small>QUÁI ĐÃ HẠ</small><b id="kill-label">0</b></div><div><small>ĐIỂM</small><b id="score-label">000000</b></div><div><small>XU KIẾM TRẬN</small><b id="earned-label">+0 HA</b></div><div><small>VŨ KHÍ</small><b id="weapon-level">LV.1</b></div></div>
+<div class="field" id="field">
+<canvas id="farm-canvas" width="420" height="700" role="img" aria-label="Bản đồ cày xu vô tận. Kéo tàu để lái, giữ BẮN hoặc bật bắn tự động."></canvas>
+<div class="boss-hud hidden" id="boss-hud"><span>👑 <b id="boss-name">BOSS VÔ TẬN</b></span><div class="boss-track"><div id="boss-fill"></div></div><span id="boss-hp">100%</span></div>
+<div id="notice" class="notice hidden" role="status" aria-live="polite"></div>
+<div class="overlay" id="start-overlay"><div class="symbol">✦</div><span class="eyebrow">INFINITE SOLO FARM</span><h2>CÀY XU HA · KHÔNG GIỚI HẠN</h2><p>Điều khiển một phi thuyền riêng, bắn liên tục để tích lũy HA. Xu được lưu ngay khi bạn hạ quái. Mỗi 5 đợt có boss, càng về sau càng trâu.</p><div id="start-ship" class="ship-label">SWIFT MK.I · 100 HP</div><button class="primary" type="button" id="start-button">▶ BẮT ĐẦU CÀY HA</button><a class="secondary-link" href="#shop">◇ VÀO CỬA HÀNG PHI THUYỀN</a></div>
+<div class="overlay hidden" id="pause-overlay"><div class="symbol">Ⅱ</div><h2>TẠM DỪNG</h2><p>Xu HA vừa kiếm vẫn được giữ lại trong ví.</p><button class="primary" type="button" id="resume-button">▶ TIẾP TỤC</button><button class="secondary" type="button" id="end-button">KẾT THÚC LƯỢT CÀY</button></div>
+<div class="overlay hidden" id="result-overlay"><div class="symbol">◇</div><span class="eyebrow">HA FARM REPORT</span><h2 id="result-title">KẾT THÚC LƯỢT CÀY</h2><p id="result-note">Phi thuyền đã trở lại hangar.</p><div id="result-stats" class="result-stats"></div><button class="primary" type="button" id="restart-button">↻ CÀY TIẾP</button><a class="secondary-link" href="#shop">◇ MUA TÀU VÀ NÂNG CẤP</a></div>
+</div>
+<div class="weapon-select" role="group" aria-label="Chọn súng"><button type="button" id="weapon-laser" class="selected" aria-pressed="true">Ⅰ LASER <small>MỘT TIA</small></button><button type="button" id="weapon-triple" aria-pressed="false">Ⅲ TRIPLE <small>BA TIA</small></button><button type="button" id="weapon-lightning" aria-pressed="false">ϟ THUNDER <small>SÉT GIẬT LAN</small></button></div>
+<div class="touch-controls" aria-label="Điều khiển trên điện thoại"><div class="touch-group"><button type="button" id="left-button" aria-label="Di chuyển trái">◀</button><button type="button" id="right-button" aria-label="Di chuyển phải">▶</button></div><label class="auto-toggle"><input type="checkbox" id="autofire" checked> AUTO FIRE</label><div class="touch-group"><button type="button" id="fire-button" class="fire">◎ BẮN</button><button type="button" id="ring-button" class="ring">◯ VÒNG</button><button type="button" id="nova-button" class="nova">✷ NOVA</button></div></div>
+<div class="arena-foot"><span>1/2/3 ĐỔI SÚNG · SPACE BẮN · R VÒNG · B NOVA · P DỪNG</span><button type="button" id="pause-button">Ⅱ TẠM DỪNG</button></div>
+</section>
+<aside class="sidebar">
+<section class="panel profile-panel"><div class="head-row"><div><span class="eyebrow">TÀU ĐANG DÙNG</span><h2>Pilot Hangar</h2></div><span class="chip">HA</span></div><div class="ship-preview"><div id="ship-preview" class="ship-silhouette" aria-hidden="true">▲</div><div><strong id="selected-ship">Swift Mk.I</strong><small id="selected-paint">Sơn xanh neon</small></div></div><div class="spec-grid"><span>HP <b id="spec-hp">100</b></span><span>TỐC ĐỘ <b id="spec-speed">290</b></span><span>SÁT THƯƠNG <b id="spec-damage">+0</b></span></div><p class="tip">Đổi tàu/màu ở cửa hàng; kỹ năng đã mua được kích hoạt tự động. Ví HA dùng chung giữa chiến dịch và cày vô tận trên cùng trình duyệt.</p></section>
+<section class="panel record-panel"><div class="head-row"><div><span class="eyebrow">KỶ LỤC CÀY HA</span><h2>Hồ sơ thợ săn</h2></div></div><div class="records"><div><span>ĐỢT CAO NHẤT</span><b id="best-wave">0</b></div><div><span>QUÁI HẠ TRẬN</span><b id="best-kills">0</b></div><div><span>BOSS ĐÃ HẠ</span><b id="total-bosses">0</b></div><div><span>TỔNG XU KIẾM</span><b id="total-earned">0 HA</b></div></div></section>
+<section class="panel guide"><span class="eyebrow">HƯỚNG DẪN NHANH</span><h2>Cày HA hiệu quả</h2><p><b>01.</b> Địch thường thưởng xu HA, boss thưởng nhiều hơn.</p><p><b>02.</b> Bắn vật phẩm rơi ngẫu nhiên để nhặt súng, sét, máu, bom, khiên, xu.</p><p><b>03.</b> Tích xu mua phi thuyền, sơn, kỹ năng và tăng cấp sức mạnh.</p><p><b>04.</b> Mỗi 5 wave có boss với máu tăng dần và loạt đạn dày hơn.</p><p><b>05.</b> Vòng an toàn chống sát thương 5 giây; hồi theo nâng cấp kỹ năng.</p></section>
+</aside></main>
+<section class="shop-section panel" id="shop"><div class="shop-heading"><div><span class="eyebrow">HA MARKETPLACE · TÍCH XU TỪ HẠ QUÁI</span><h2>Cửa hàng phi thuyền</h2><p>Mua một lần, dùng mãi trên trình duyệt này. Không nạp tiền thật.</p></div><div class="wallet big"><span>SỐ DƯ KHẢ DỤNG</span><b id="shop-balance">◇ 0 HA</b></div></div>
+<div id="shop-tabs" class="shop-tabs" role="group" aria-label="Danh mục cửa hàng"><button type="button" data-tab="ship" class="selected" aria-pressed="true">🚀 MÁY BAY</button><button type="button" data-tab="color" aria-pressed="false">🎨 MÀU SƠN</button><button type="button" data-tab="skill" aria-pressed="false">⚡ KỸ NĂNG</button><button type="button" data-tab="upgrade" aria-pressed="false">⚙ NÂNG CẤP</button></div>
+<div class="shop-grid" id="shop-grid"></div><p id="shop-feedback" class="shop-feedback" role="status" aria-live="polite"></p></section>
+<footer><span>NEON DRIFT · HA FARM 7.0</span><span>CHƠI ĐƠN · XU HA LƯU CỤC BỘ, KHÔNG PHẢI TIỀN THẬT</span></footer>
+</div></body></html>

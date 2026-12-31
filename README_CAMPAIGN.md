@@ -4,6 +4,10 @@
 
 **Bản game bắn phi thuyền arcade độc lập, lấy cảm hứng từ thể loại game bắn đội hình gà nhưng sử dụng đồ họa hình học/nhân vật gốc, không sao chép tài nguyên hoặc tên game khác.**
 
+## ◇ HA Farm 7.0 · Ví HA và thanh HP
+
+Bản đồ [cày HA vô tận](README_FARM.md) nằm tại `/farm.html`, tách biệt chiến dịch 18 màn. Tàu đã mua, màu sơn, kỹ năng và xu HA dùng chung với chiến dịch trên cùng trình duyệt. Phi thuyền chiến dịch đã có **thanh HP**: trúng đạn trừ HP từng phần và boss ở các màn sau tăng máu.
+
 ## 🔫 Armory 6.0 — vòng an toàn và kho vũ khí
 
 **Tất cả vật thể rơi đều có thể bị bắn:** tiêu diệt quái và boss, phá thiên thạch, bắn lấy tinh thể, bắn thùng thưởng hoặc nhắm thẳng vào vật phẩm rơi để thu nhận mà không cần chạm vào chúng. Đạn Laser/Triple có thể triệt tiêu đạn quái khi va chạm; Thunder có thể phóng sét qua quái, vật phẩm và đạn địch trong phạm vi.

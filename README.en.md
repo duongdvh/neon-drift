@@ -1,5 +1,10 @@
 <p align="right"><a href="./README.md"><img src="https://img.shields.io/badge/VN-Ti%E1%BA%BFng%20Vi%E1%BB%87t-138c78?style=for-the-badge" alt="Tiếng Việt"></a> <a href="./README.en.md"><img src="https://img.shields.io/badge/EN-English-355d91?style=for-the-badge" alt="English"></a></p>
 
+## ◇ HA Infinite Farm 7.0 · Dedicated solo progression
+
+**New:** [HA Farm guide](README_FARM.en.md) · [Tiếng Việt](README_FARM.md). A separate **endless solo map** with boss every five waves, a player HP bar, randomized falling ammo, HA currency earned from combat, 8 ships, 10 paints, 6 skills and permanent upgrades. HA wallet and ships are shared with the campaign **in the same browser**. Open **`/farm.html`**.
+
+
 # NEON DRIFT · Arcade Edition 2.0
 
 **A polished browser arcade space game: pilot a neon starship, dodge asteroids, collect crystals and chase your personal best.**
