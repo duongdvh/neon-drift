@@ -19,7 +19,8 @@ from pathlib import Path
 
 from aiohttp import WSMsgType, web
 from server import ROOT, connect_db
-from shooter_multiplayer import start_shooter, advance_shooter, spawn_foe, nova as trigger_nova, public_shooter
+from shooter_multiplayer import (start_shooter, advance_shooter, spawn_foe,
+                                nova as trigger_nova, ring as trigger_ring, public_shooter)
 
 MAPS = {
     "nebula": {"title": "Nebula Run", "accent": "#73f8e5", "hazard": 1.0, "pace": 1.0, "description": "Vành đai tinh vân xanh, cân bằng."},
@@ -92,6 +93,9 @@ class Pilot:
     firing: bool = False
     shoot_cooldown: float = 0
     weapon_level: int = 1
+    weapon_mode: str = "laser"
+    ring_until: float = 0
+    ring_ready_at: float = 0
     rapid_until: float = 0
     nova: int = 2
     kills: int = 0
@@ -129,6 +133,7 @@ class Room:
     events: list = field(default_factory=list)
     foes: list = field(default_factory=list)
     shots: list = field(default_factory=list)
+    beams: list = field(default_factory=list)
     enemy_spawn_timer: float = 0
     boss_stages: set = field(default_factory=set)
     foe_counter: int = 0
@@ -149,7 +154,7 @@ class Room:
                 "shield": p.shield, "crystals": p.crystals, "dashes": p.dashes,
                 "powerups": p.powerups, "hits": p.hits, "bestStreak": p.best_streak,
                 "rescues": p.rescues, "missionBonus": p.mission_bonus,
-                "kills": p.kills, "weapon": p.weapon_level,
+                "kills": p.kills, "weapon": p.weapon_level, "weaponMode": p.weapon_mode,
                 "nova": p.nova, "rapid": max(0, p.rapid_until)}
 
     def emit(self, kind, player=None, **fields):
@@ -192,7 +197,9 @@ class Room:
                          "overdrive": round(max(0, p.overdrive_until - self.elapsed), 1),
                          "magnet": round(max(0, p.magnet_until - self.elapsed), 1),
                          "streak": p.streak,
-                         "rapid": round(max(0,p.rapid_until-self.elapsed),1)}
+                         "rapid": round(max(0,p.rapid_until-self.elapsed),1),
+                         "ring": round(max(0,p.ring_until-self.elapsed),1),
+                         "ringReady": round(max(0,p.ring_ready_at-self.elapsed),1)}
                         for p in self.players.values()],
             "entities": [{k: v for k, v in e.items() if k in ("id", "type", "x", "y", "r")}
                          for e in self.entities],
@@ -340,7 +347,7 @@ class Room:
                     p.powerups += 1
                     self.emit("powerup", p, item="magnet")
                 elif kind == "laser":
-                    p.weapon_level = min(4, p.weapon_level+1)
+                    p.weapon_level = min(7, p.weapon_level+1)
                     p.powerups += 1
                     self.emit("powerup", p, item="laser")
                 elif kind == "rapid":
@@ -351,6 +358,11 @@ class Room:
                     p.nova = min(4, p.nova+1)
                     p.powerups += 1
                     self.emit("powerup", p, item="nova")
+                elif kind == "ring":
+                    p.ring_until = max(p.ring_until, self.elapsed + 5)
+                    p.ring_ready_at = max(p.ring_ready_at, self.elapsed + 25)
+                    p.powerups += 1
+                    self.emit("powerup", p, item="ring")
                 elif kind == "revive":
                     teammate = next((q for q in self.players.values()
                                      if q.id != p.id and q.connected and q.lives <= 0), None)
@@ -368,7 +380,7 @@ class Room:
                     else:
                         p.shield = True
                         self.emit("powerup", p, item="shield")
-                elif p.invulnerable <= 0:
+                elif p.invulnerable <= 0 and p.ring_until <= self.elapsed:
                     if p.shield:
                         p.shield = False
                     else:
@@ -392,6 +404,7 @@ class Room:
         self.entities.clear()
         self.foes.clear()
         self.shots.clear()
+        self.beams.clear()
         self.completed = {}
         self.events.clear()
         self.mission_crystals = self.mission_target = 0
@@ -407,6 +420,8 @@ class Room:
             pilot.rescues = pilot.mission_bonus = 0
             pilot.kills = pilot.boss_kills = 0
             pilot.weapon_level = 1
+            pilot.weapon_mode = "laser"
+            pilot.ring_until = pilot.ring_ready_at = 0
             pilot.nova = 2
             pilot.firing = False
             pilot.rapid_until = 0
@@ -621,6 +636,12 @@ class GameHub:
                     player.direction = max(-1, min(1, float(direction)))
                 elif action == "shoot" and room.state == "running":
                     player.firing = data.get("active") is True and player.lives > 0
+                elif action == "weapon" and room.state in ("lobby", "running"):
+                    mode = data.get("mode")
+                    if isinstance(mode, str) and mode in ("laser", "triple", "lightning"):
+                        player.weapon_mode = mode
+                elif action == "ring" and room.state == "running":
+                    trigger_ring(room, player)
                 elif action == "nova" and room.state == "running":
                     trigger_nova(room, player)
                 elif action == "dash" and room.state == "running" and player.lives > 0:

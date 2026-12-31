@@ -54,6 +54,8 @@ try {
     await host.locator("#start-match").waitFor();
     await host.locator("#start-match").click();
     assert.equal(await host.locator("#fire-button").isVisible(),true);
+    assert.equal(await host.locator(".mp-weapon-options button").count(),3);
+    assert.equal(await host.locator("#ring-button").isVisible(),true);
     assert.equal(await host.locator("#nova-button").isVisible(),true);
     assert.equal(await host.locator("#auto-shoot").isChecked(),true);
     await host.waitForFunction(()=>document.querySelector("#game-status").textContent.includes("ĐANG BAY"),{timeout:8000});
@@ -61,6 +63,12 @@ try {
     await host.waitForTimeout(650);
     await host.waitForFunction(()=>document.querySelector("#self-weapon").textContent.includes("LV."));
     assert.equal(await host.locator("#mp-boss-hud").count(),1);
+    await host.locator("#weapon-triple").click();
+    await host.waitForFunction(()=>document.querySelector("#weapon-triple").getAttribute("aria-pressed")==="true");
+    await host.locator("#weapon-lightning").click();
+    await host.waitForFunction(()=>document.querySelector("#weapon-lightning").getAttribute("aria-pressed")==="true");
+    await host.locator("#ring-button").click();
+    await host.waitForFunction(()=>document.querySelector("#ring-button").textContent.includes("AN TOÀN"));
     await host.locator("#nova-button").click();
     await host.waitForFunction(()=>document.querySelector("#nova-button").textContent.includes("×1"));
     await host.locator("#auto-shoot").uncheck();

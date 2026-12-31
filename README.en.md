@@ -7,9 +7,9 @@
 <p align="center"><img src="docs/images/overview.svg" alt="Neon Drift game features illustration" width="880"></p>
 <p align="center"><sub>Feature concept illustration, not an actual gameplay screenshot. The game interface is available when running the app.</sub></p>
 
-## 🚀 Galactic Assault 5.0 · Shooter Campaign
+## 🚀 Galactic Assault 6.0 · Shooter Campaign
 
-**New:** [18-level shooter campaign / 6 worlds / 6 bosses](README_CAMPAIGN.en.md) · [Tiếng Việt](README_CAMPAIGN.md). Seven enemy classes, six powerups, permanent ship upgrades, mobile fire/NOVA buttons, optional auto-fire and authoritative multiplayer bullets/enemies. Play **`/campaign.html`** or co-op **`/multiplayer.html`**.
+**New:** Single/triple/chain-lightning weapons, seven gun levels, a five-second safe ring, shootable falling loot and boss rage. [18-level shooter campaign / 6 worlds / 6 bosses](README_CAMPAIGN.en.md) · [Tiếng Việt](README_CAMPAIGN.md). Seven enemy classes, six powerups, permanent ship upgrades, mobile fire/NOVA buttons, optional auto-fire and authoritative multiplayer bullets/enemies. Play **`/campaign.html`** or co-op **`/multiplayer.html`**.
 
 ## 🌐 Multiplayer Online 5.0
 

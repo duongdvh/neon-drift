@@ -22,7 +22,9 @@ export const POWERUPS={
   shield:{name:"SHIELD",color:"#e2a5ff",icon:"⬡",duration:0},
   heal:{name:"REPAIR",color:"#8bffc1",icon:"✚",duration:0},
   overdrive:{name:"OVERDRIVE",color:"#ffae7a",icon:"×2",duration:10},
-  bomb:{name:"NOVA",color:"#ffaee6",icon:"✷",duration:0}
+  bomb:{name:"NOVA",color:"#ffaee6",icon:"✷",duration:0},
+  weapon:{name:"WEAPON UP",color:"#9bffe0",icon:"↑",duration:0},
+  ring:{name:"SAFE RING",color:"#89c9ff",icon:"◯",duration:5}
 };
 export const UPGRADES=[
   {id:"cannon",name:"Pháo laser",desc:"Đạn mạnh hơn mỗi cấp",max:4,base:100},
@@ -30,6 +32,25 @@ export const UPGRADES=[
   {id:"engine",name:"Động cơ",desc:"Tăng tốc độ lái tàu",max:3,base:110},
   {id:"magnet",name:"Nam châm",desc:"Hút vật phẩm xa hơn",max:3,base:90}
 ];
+export const WEAPONS={
+  laser:{name:"LASER",label:"1 TIA",color:"#80fff0",cooldown:.23,description:"Đạn thẳng, sát thương tập trung."},
+  triple:{name:"TRIPLE",label:"3 TIA",color:"#ffe395",cooldown:.29,description:"Ba hướng bắn, quét đội hình địch."},
+  lightning:{name:"THUNDER",label:"ĐẠN SÉT",color:"#b49aff",cooldown:.58,description:"Sét tự tìm địch và giật lan."}
+};
+export const MAX_WEAPON_LEVEL=7;
+export const RING_DURATION=5;
+export const RING_COOLDOWN=25;
+export const FALLING_TYPES={rock:{r:21,hp:3,score:50},crystal:{r:13,hp:1,score:25},crate:{r:16,hp:2,score:65}};
+export function validWeapon(value){return typeof value==="string"&&Object.prototype.hasOwnProperty.call(WEAPONS,value);}
+export function weaponDamage(mode,level,overdrive=false){
+ const n=clamp(Math.floor(Number(level)||1),1,MAX_WEAPON_LEVEL);
+ const base=mode==="lightning"?2+Math.floor((n-1)/2):mode==="triple"?1+Math.floor((n-1)/3):1+Math.floor((n-1)/2);
+ return base+(overdrive?1:0);
+}
+export function weaponCooldown(mode,level,rapid=false){
+ const n=clamp(Math.floor(Number(level)||1),1,MAX_WEAPON_LEVEL);
+ return Math.max(.08,(WEAPONS[validWeapon(mode)?mode:"laser"].cooldown-(n-1)*.012)*(rapid?.56:1));
+}
 export const LEVEL_COUNT = 18;
 export const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 export function stageInfo(number){

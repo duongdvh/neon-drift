@@ -149,3 +149,14 @@ a{color:var(--cyan)}.skip{position:fixed;z-index:99;top:-80px;left:8px;backgroun
 @media(max-width:720px){.shooter-hud{grid-template-columns:repeat(4,1fr);gap:5px;padding:8px}.shooter-hud span{font-size:8px}.shooter-hud strong{font-size:10px}.shooter-touchpad .touch-group{gap:5px}.shooter-touchpad .touch-group button{min-width:54px;height:59px}.shooter-touchpad .combat-buttons #fire-button{min-width:66px}}
 @media(max-width:410px){.shooter-touchpad{gap:4px;padding:7px 6px}.shooter-touchpad .touch-group{gap:4px}.shooter-touchpad .touch-group button{min-width:44px;height:54px;font-size:13px}.shooter-touchpad .combat-buttons #fire-button{min-width:58px}.shooter-touchpad .combat-buttons #nova-button{font-size:10px}.shooter-touchpad .combat-buttons #dash-button{font-size:9px}.shooter-touchpad .auto-attack{font-size:8px}.shooter-hud{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:360px){.shooter-touchpad .touch-group button{min-width:40px}.shooter-touchpad .combat-buttons #fire-button{min-width:50px}.shooter-touchpad .combat-buttons #nova-button{font-size:9px}}
+
+/* Armory 6.0 - mobile multi-weapon controls and timed shield ring */
+.mp-weapon-deck{display:flex;align-items:center;gap:15px;padding:9px 12px;border-top:1px solid #3c6479;border-bottom:1px solid #3c6479;background:#122b3e}
+.mp-weapon-title{display:grid;gap:4px;min-width:110px}.mp-weapon-title span{font:700 9px var(--mono);color:#bbd4e4}.mp-weapon-title strong{font:700 11px var(--mono);color:#a1fbe6}
+.mp-weapon-options{flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.mp-weapon-options button{padding:8px 5px;min-height:46px;border:1px solid #4d7392;background:#20344d;color:#d4e8f2;border-radius:10px;font:700 11px var(--mono);touch-action:manipulation}
+.mp-weapon-options button small{display:block;margin-top:4px;color:#a3bcca;font:8px var(--mono)}.mp-weapon-options button.selected{background:#26534f;border-color:#8fffe8;color:#e5fff6;box-shadow:0 0 10px #73f8e526}
+.shooter-touchpad .combat-buttons #ring-button{background:#28496e;border-color:#9dc7ff;color:#e0f2ff;min-width:66px;font-size:10px}
+@media(max-width:680px){.mp-weapon-deck{display:grid;gap:8px}.mp-weapon-title{display:flex;justify-content:space-between}.mp-weapon-options button{font-size:10px}.shooter-touchpad .combat-buttons{flex-wrap:wrap;justify-content:flex-end}.shooter-touchpad .combat-buttons #ring-button{min-width:54px}}
+@media(max-width:425px){.shooter-touchpad .touch-group button{min-width:42px}.shooter-touchpad .combat-buttons{gap:3px}.shooter-touchpad .combat-buttons #ring-button{min-width:46px;font-size:9px}.shooter-touchpad .combat-buttons #nova-button{min-width:48px;font-size:9px}.shooter-touchpad .combat-buttons #fire-button{min-width:55px}}
+@media(max-width:350px){.shooter-touchpad .touch-group button{min-width:39px}.shooter-touchpad .combat-buttons #ring-button{min-width:44px}.shooter-touchpad .combat-buttons #fire-button{min-width:49px}}

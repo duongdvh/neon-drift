@@ -1,8 +1,26 @@
-# NEON DRIFT — Galactic Assault 5.0
+# NEON DRIFT — Galactic Assault 6.0
 
 <p align="right"><a href="./README_CAMPAIGN.md">🇻🇳 Tiếng Việt</a> · <a href="./README_CAMPAIGN.en.md">🇬🇧 English</a></p>
 
 **Bản game bắn phi thuyền arcade độc lập, lấy cảm hứng từ thể loại game bắn đội hình gà nhưng sử dụng đồ họa hình học/nhân vật gốc, không sao chép tài nguyên hoặc tên game khác.**
+
+## 🔫 Armory 6.0 — vòng an toàn và kho vũ khí
+
+**Tất cả vật thể rơi đều có thể bị bắn:** tiêu diệt quái và boss, phá thiên thạch, bắn lấy tinh thể, bắn thùng thưởng hoặc nhắm thẳng vào vật phẩm rơi để thu nhận mà không cần chạm vào chúng. Đạn Laser/Triple có thể triệt tiêu đạn quái khi va chạm; Thunder có thể phóng sét qua quái, vật phẩm và đạn địch trong phạm vi.
+
+| Chế độ vũ khí | Cơ chế |
+|---|---|
+| **LASER · Một tia** | Đạn thẳng, gây sát thương tập trung, tăng sát thương và tốc bắn theo cấp. |
+| **TRIPLE · Ba tia** | Phóng đồng thời ba đường đạn hình quạt, dọn đội hình rộng hơn. |
+| **THUNDER · Sét giật lan** | Chọn mục tiêu gần nhất rồi tự động giật sang mục tiêu khác trong giới hạn khoảng cách; số mục tiêu tăng theo cấp. |
+| **7 cấp vũ khí** | Nhặt chip Weapon Up hoặc tiêu diệt nhiều địch để nâng cấp trong trận. Nâng cấp Pháo trong Hangar cho cấp xuất phát cao hơn ở chiến dịch. |
+| **◯ Vòng an toàn** | Kích hoạt bằng nút cảm ứng / phím R. Chắn đạn và va chạm trong **5 giây**; chờ **25 giây** tính từ lúc bật để tái sử dụng. |
+| **Boss cuồng nộ** | 6 boss chiến dịch ở màn 3, 6, 9, 12, 15, 18. Khi máu xuống dưới 50%, boss bắn nhanh hơn và gọi viện binh. Boss online mở pha đạn dày hơn. |
+| **Vật thể bổ sung** | Thiên thạch rơi, pha lê, thùng vật phẩm, chip nâng cấp súng và vật phẩm khôi phục vòng an toàn. |
+
+**Điều khiển:** Máy tính 1/2/3 đổi vũ khí, R bật vòng an toàn, Space bắn, B dùng NOVA trong chiến dịch (N trong multiplayer); điện thoại nhấn ba nút chọn vũ khí, kéo tàu, giữ BẮN hoặc bật bắn tự động, dùng nút VÒNG và NOVA.
+
+**Quyền kiểm soát máy chủ:** Trong multiplayer, việc bắn phá đồ rơi, tăng cấp súng, hiệu ứng sét, chặn đạn và thời gian hồi vòng an toàn được xác thực và xử lý trong Python server. Người chơi không thể gửi tọa độ đạn hoặc tự khai báo tiêu diệt mục tiêu để lấy điểm.
 
 ## Nội dung chiến dịch
 
