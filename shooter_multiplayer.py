@@ -275,6 +275,10 @@ def advance_shooter(room, dt):
     """Called once each simulation tick after existing ship input has been applied."""
     if room.state != "running":
         return
+    for beam in list(room.beams):
+        beam["life"] -= dt
+        if beam["life"] <= 0:
+            room.beams.remove(beam)
     for p in room.players.values():
         p.shoot_cooldown = max(0, p.shoot_cooldown-dt)
         if p.firing and p.connected and p.lives > 0 and p.shoot_cooldown <= 0:
@@ -328,9 +332,33 @@ def advance_shooter(room, dt):
                     if enemy["hp"] <= 0:
                         destroy_foe(room, enemy, pilot)
                     break
+            if shot not in room.shots:
+                continue
+            # Lasers can destroy meteorites and activate every collectible before pickup.
+            for entity in list(room.entities):
+                if _collides(shot["x"], shot["y"], shot["r"], entity["x"], entity["y"], entity["r"]):
+                    room.shots.remove(shot)
+                    collect_falling(room, pilot, entity)
+                    break
+            if shot not in room.shots:
+                continue
+            # Friendly lasers can cancel hostile projectiles.
+            for hostile in list(room.shots):
+                if hostile["side"] != "foe":
+                    continue
+                if _collides(shot["x"], shot["y"], shot["r"], hostile["x"], hostile["y"], hostile["r"]):
+                    room.shots.remove(shot)
+                    room.shots.remove(hostile)
+                    pilot.score += 3
+                    break
         else:
             for pilot in room.players.values():
-                if not pilot.connected or pilot.lives <= 0 or pilot.invulnerable > 0:
+                if not pilot.connected or pilot.lives <= 0:
+                    continue
+                if pilot.ring_until > room.elapsed and _collides(shot["x"], shot["y"], shot["r"], pilot.x, pilot.y, 42):
+                    room.shots.remove(shot)
+                    break
+                if pilot.invulnerable > 0:
                     continue
                 if _collides(shot["x"], shot["y"], shot["r"], pilot.x, pilot.y, 12):
                     room.shots.remove(shot)
@@ -352,6 +380,9 @@ def public_shooter(room):
                  for e in room.foes],
         "shots": [{"x": round(s["x"], 1), "y": round(s["y"], 1),
                    "side": s["side"], "r": s["r"]} for s in room.shots],
+        "beams": [{"x": round(b["x"], 1), "y": round(b["y"], 1),
+                   "tx": round(b["tx"], 1), "ty": round(b["ty"], 1), "owner": b["owner"]}
+                  for b in room.beams],
         "enemyKills": room.enemy_kills,
         "bossActive": any(e["kind"] == "boss" for e in room.foes)
     }
