@@ -25,7 +25,7 @@ const ctx=ui.arena.getContext("2d");if(!ctx){ui.status.textContent="Trình duy�
 const state={socket:null,room:null,id:null,token:null,code:"",snapshot:null,latest:null,joining:false,manual:false,connected:false,mode:"coop",map:"nebula",
   lastEventId:0,lastMatchId:"",latency:null,pingNonce:"",pingSentAt:0,visualX:new Map(),particles:[],lastRenderAt:0,
   input:-999,lastSend:0,keys:new Set(),touch:0,pointer:null,ownX:320,dashReady:0,drawAt:0,reconnectTimer:null,
-  autoFire:true,manualFire:false,lastFireSent:null,
+  autoFire:true,manualFire:false,lastFireSent:null,weaponMode:"laser",
   color:"#73f8e5",hull:"swift",lastBoardDraw:0,lastEventId:0,lastMatchId:"",latency:null,pingNonce:"",pingSentAt:0,stars:Array.from({length:95},()=>({x:Math.random()*640,y:Math.random()*640,r:Math.random()*1.5+.5,drift:Math.random()*10+4}))};
 const parseParam=new URLSearchParams(location.search);
 if(parseParam.get("room"))ui.codeInput.value=parseParam.get("room").trim().toUpperCase().slice(0,6);
@@ -143,18 +143,22 @@ function formatGameplayEvent(event){
  case "boss_spawn":return ["⚠ TRÙM THIÊN HÀ ĐANG ĐẾN!","warning"];
  case "boss":return ["👑 "+who+" đã hạ trùm!","special"];
  case "nova":return ["✷ "+who+" kích hoạt bom NOVA!","special"];
+ case "ring":return ["◯ "+who+" đã bật vòng an toàn!","special"];
+ case "weapon_up":return ["⚡ "+who+" nâng cấp súng lên "+event.level,"good"];
+ case "meteor":return ["☄ "+who+" phá thiên thạch!","good"];
+ case "crystal_shot":return ["◇ "+who+" bắn thu tinh thể!","good"];
  case "powerup":{
-  const names={shield:"Khiên",repair:"Repair",magnet:"Magnet",overdrive:"Overdrive",laser:"Laser nâng cấp",rapid:"Rapid Fire",nova:"NOVA"};
+  const names={shield:"Khiên",repair:"Repair",magnet:"Magnet",overdrive:"Overdrive",laser:"Laser nâng cấp",rapid:"Rapid Fire",nova:"NOVA",ring:"Vòng an toàn"};
   return ["◇ "+who+" nhặt "+(names[event.item]||"vật phẩm"),"good"];
  }
  default:return ["Sự kiện trận đấu","good"];
  }
 }
 function sparkle(event,snap){
- if(reduce||!["mission","rescue","powerup","damage","combo","kill","nova","boss"].includes(event.kind))return;
+ if(reduce||!["mission","rescue","powerup","damage","combo","kill","nova","boss","ring","weapon_up","meteor"].includes(event.kind))return;
  const pilot=(snap.players||[]).find(p=>p.id===event.player);
  const origin={x:pilot?.x??320,y:pilot?.y??310};
- const colors={mission:"#7cffd5",rescue:"#91ffe1",powerup:"#ffc487",damage:"#ff8eaa",combo:"#b9a4ff",kill:"#ffcb80",nova:"#ff83ed",boss:"#ff94ab"};
+ const colors={mission:"#7cffd5",rescue:"#91ffe1",powerup:"#ffc487",damage:"#ff8eaa",combo:"#b9a4ff",kill:"#ffcb80",nova:"#ff83ed",boss:"#ff94ab",ring:"#a9d5ff",weapon_up:"#85ffd8",meteor:"#eab5ff"};
  for(let i=0;i<(event.kind==="mission"?26:12);i++){
   const angle=Math.random()*Math.PI*2,speed=35+Math.random()*120;
   state.particles.push({x:origin.x,y:origin.y,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,
@@ -307,6 +311,11 @@ function updateHud(snap){
     ui.dash.disabled=own.lives<=0;
     $("fire-button").disabled=own.lives<=0;
     $("nova-button").disabled=own.lives<=0||own.nova<=0;
+    $("ring-button").disabled=own.lives<=0||own.ring>0||own.ringReady>0;
+    $("ring-button").textContent=own.ring>0?"◯ AN TOÀN "+Math.ceil(own.ring)+"s":own.ringReady>0?"◯ HỒI "+Math.ceil(own.ringReady)+"s":"◯ VÒNG";
+    $("mp-weapon-level").textContent="LEVEL "+(own.weapon||1)+" / 7";
+    const selected=own.weaponMode||state.weaponMode;state.weaponMode=selected;
+    for(const mode of ["laser","triple","lightning"]){const btn=$("weapon-"+mode);btn.classList.toggle("selected",mode===selected);btn.setAttribute("aria-pressed",String(mode===selected));}
     state.ownX=own.x;state.dashReady=own.dash;
     $("self-kills").textContent=own.kills||0;
     $("self-weapon").textContent="LV."+(own.weapon||1);
@@ -390,7 +399,9 @@ let holding=0;
 window.addEventListener("keydown",event=>{
  if(["INPUT","TEXTAREA","SELECT"].includes(document.activeElement?.tagName))return;
  const key=event.key.toLowerCase();
- if(["arrowleft","arrowright","a","d"," ","n","e"].includes(key))event.preventDefault();
+ if(["arrowleft","arrowright","a","d"," ","n","e","r","1","2","3"].includes(key))event.preventDefault();
+ if(["1","2","3"].includes(key)&&!event.repeat){selectWeapon(({1:"laser",2:"triple",3:"lightning"})[key]);return;}
+ if(key==="r"&&!event.repeat){send({action:"ring"});return;}
  if(key==="e"&&!event.repeat){send({action:"dash"});return;}
  if(key==="n"&&!event.repeat){send({action:"nova"});return;}
  inputKeys.add(key);
@@ -403,6 +414,12 @@ for(const [id,dir] of [["move-left",-1],["move-right",1]]){
 }
 ui.dash.addEventListener("click",()=>send({action:"dash"}));
  $("nova-button").addEventListener("click",()=>send({action:"nova"}));
+ $("ring-button").addEventListener("click",()=>send({action:"ring"}));
+ function selectWeapon(mode){if(!["laser","triple","lightning"].includes(mode))return;
+  state.weaponMode=mode;send({action:"weapon",mode});
+  for(const m of ["laser","triple","lightning"]){const btn=$("weapon-"+m);btn.classList.toggle("selected",m===mode);btn.setAttribute("aria-pressed",String(m===mode));}
+ }
+ for(const m of ["laser","triple","lightning"])$("weapon-"+m).addEventListener("click",()=>selectWeapon(m));
  const fireButton=$("fire-button");
  fireButton.addEventListener("pointerdown",event=>{event.preventDefault();fireButton.setPointerCapture(event.pointerId);state.manualFire=true;});
  for(const kind of ["pointerup","pointercancel","lostpointercapture"])fireButton.addEventListener(kind,()=>{state.manualFire=false;});
@@ -472,9 +489,15 @@ function render(now){
     }
     ctx.restore();
   }
+  for(const beam of snap.beams||[]){
+    ctx.save();ctx.strokeStyle="#b8a4ff";ctx.lineWidth=3;ctx.shadowColor="#bd9aff";ctx.shadowBlur=reduce?0:17;
+    ctx.beginPath();ctx.moveTo(beam.x,beam.y);
+    for(let i=1;i<7;i++){const t=i/7;ctx.lineTo(beam.x+(beam.tx-beam.x)*t+(reduce?0:Math.sin(i*7+now*.04)*9),beam.y+(beam.ty-beam.y)*t);}
+    ctx.lineTo(beam.tx,beam.ty);ctx.stroke();ctx.restore();
+  }
   for(const shot of snap.shots||[]){
     if(shot.side==="ally"){
-      ctx.fillStyle="#87fff0";ctx.shadowColor="#87fff0";ctx.shadowBlur=reduce?0:8;
+      ctx.fillStyle=shot.mode==="triple"?"#ffe29f":"#87fff0";ctx.shadowColor=ctx.fillStyle;ctx.shadowBlur=reduce?0:8;
       ctx.fillRect(shot.x-2,shot.y-10,4,15);
     }else{
       ctx.fillStyle="#ff8f9a";ctx.shadowColor="#ff8299";ctx.shadowBlur=reduce?0:8;
@@ -484,7 +507,7 @@ function render(now){
   ctx.shadowBlur=0;
   for(const obj of snap.entities){
     ctx.save();ctx.translate(obj.x,obj.y);
-    const palette={rock:"#c3aaff",crystal:map.accent,shield:"#ff85bd",overdrive:"#ffc16d",magnet:"#94caff",repair:"#87f5a8",revive:"#95ffe3",laser:"#8bf0df",rapid:"#ffe19d",nova:"#f6a5ff"};
+    const palette={rock:"#c3aaff",crystal:map.accent,shield:"#ff85bd",overdrive:"#ffc16d",magnet:"#94caff",repair:"#87f5a8",revive:"#95ffe3",laser:"#8bf0df",rapid:"#ffe19d",nova:"#f6a5ff",ring:"#9cc7ff"};
     const color=palette[obj.type]||map.accent;
     ctx.shadowColor=color;ctx.shadowBlur=reduce?0:16;
     if(obj.type==="rock"){
@@ -503,6 +526,7 @@ function render(now){
       if(obj.type==="laser")ctx.fillText("L",0,0);
       if(obj.type==="rapid")ctx.fillText("⚡",0,0);
       if(obj.type==="nova")ctx.fillText("✷",0,0);
+      if(obj.type==="ring")ctx.fillText("◯",0,0);
     }
     ctx.restore();
    }
@@ -513,9 +537,9 @@ function render(now){
     state.visualX.set(p.id,renderedX);
     ctx.translate(renderedX,p.y);
     if(!p.connected||p.lives<=0)ctx.globalAlpha=.25;
-    if(p.shield||p.overdrive>0||p.magnet>0){
-      ctx.strokeStyle=p.shield?"#ff91c8":p.overdrive>0?"#ffc16d":"#97bcff";ctx.lineWidth=2;
-      ctx.beginPath();ctx.arc(0,0,p.magnet>0?32:25,0,2*Math.PI);ctx.stroke();
+    if(p.shield||p.overdrive>0||p.magnet>0||p.ring>0){
+      ctx.strokeStyle=p.ring>0?"#9dc7ff":p.shield?"#ff91c8":p.overdrive>0?"#ffc16d":"#97bcff";ctx.lineWidth=2;
+      ctx.beginPath();ctx.arc(0,0,p.ring>0?43:p.magnet>0?32:25,0,2*Math.PI);ctx.stroke();
     }
     if(p.invulnerable)ctx.globalAlpha*=.7;
     if(!reduce&&p.lives>0){
