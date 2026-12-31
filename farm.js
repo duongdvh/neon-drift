@@ -1,6 +1,6 @@
 import {WORLDS,ENEMIES,WEAPONS,MAX_WEAPON_LEVEL,POWERUPS,clamp,weaponDamage,weaponCooldown,UPGRADES,circleHit} from "./shooter-core.mjs";
 import {SHIPS,COLORS,SKILLS,HANGAR_KEY,loadHangar,saveHangar,transact,equip,owns,shopCost,selectedShip,selectedColor,pilotSpecs,hasSkill,haForKill,awardHa,recordFarm} from "./hangar-core.mjs";
-import {FARM_MAP,MAX_FARM_FOES,MAX_FARM_BULLETS,MAX_FARM_DROPS,DROP_TYPES,FARM_FOES,waveAt,isBossWave,foePlan,bossPlan,hurtAmount,dropPlan} from "./farm-core.mjs";
+import {FARM_MAP,MAX_FARM_FOES,MAX_FARM_BULLETS,MAX_FARM_DROPS,DROP_TYPES,FARM_FOES,waveAt,isBossWave,foePlan,bossPlan,bossWavesBetween,bossFiringAngles,hurtAmount,dropPlan} from "./farm-core.mjs";
 
 const $=id=>document.getElementById(id),W=420,H=700,canvas=$("farm-canvas"),ctx=canvas.getContext("2d");
 if(!ctx)throw Error("Canvas 2D is required");
@@ -17,7 +17,7 @@ const state={
  shipX:W/2,shipY:H-90,hp:100,maxHp:100,invuln:0,shield:0,ringUntil:0,ringReady:0,
  weapon:"laser",gunLevel:1,rapidUntil:0,spreadUntil:0,overdriveUntil:0,
  fireWait:0,nova:2,foes:[],shots:[],enemyShots:[],drops:[],hazards:[],beams:[],particles:[],stars:Array.from({length:100},()=>({x:rand(0,W),y:rand(0,H),r:rand(.5,2),speed:rand(10,48)})),
- spawnWait:0,lootWait:0,bossWaves:new Set(),keys:new Set(),hold:{left:false,right:false,fire:false},
+ spawnWait:0,lootWait:0,bossWaves:new Set(),pendingBossWaves:[],keys:new Set(),hold:{left:false,right:false,fire:false},
  touchX:null,lastFrame:0,hudWait:0,shopTab:"ship",shotsFired:0,shotsHit:0,shipSpecs:null
 };
 let audio=null;
@@ -143,7 +143,7 @@ function updateHud(){
  if(boss){
   ui.bossFill.style.width=clamp(boss.hp/boss.maxHp*100,0,100)+"%";
   ui.bossHp.textContent=Math.ceil(boss.hp/boss.maxHp*100)+"%";
-  ui.bossName.textContent="ĐẠI QUÁI · WAVE "+state.wave;
+  ui.bossName.textContent="ĐẠI QUÁI · WAVE "+(boss.wave||state.wave);
  }
 }
 function changeGun(mode){
@@ -164,7 +164,7 @@ function reset(){
  state.gunLevel=Math.min(MAX_WEAPON_LEVEL,1+(profile.upgrades.cannon||0));state.nova=2;
  state.fireWait=0;state.rapidUntil=state.spreadUntil=state.overdriveUntil=0;
  state.foes=[];state.shots=[];state.enemyShots=[];state.drops=[];state.hazards=[];state.beams=[];state.particles=[];
- state.spawnWait=.7;state.lootWait=2.9;state.bossWaves=new Set();state.keys.clear();state.touchX=null;
+ state.spawnWait=.7;state.lootWait=2.9;state.bossWaves=new Set();state.pendingBossWaves=[];state.keys.clear();state.touchX=null;
  state.hold={left:false,right:false,fire:false};state.shotsFired=0;state.shotsHit=0;state.hudWait=0;
  changeGun("laser");ui.gameStatus.textContent="● ĐANG CÀY HA";setPanels(null);updateHud();playTone(640);
 }
@@ -231,14 +231,15 @@ function spawnHazard(kind=null){
   hp:chosen==="rock"?Math.ceil(3+state.wave*.16):chosen==="crate"?2:1,
   speed:rand(58,100)*(1+Math.min(1.2,state.wave*.025)),rot:rand(0,7)});
 }
-function spawnEnemy(kind=null){
- if(state.foes.length>=MAX_FARM_FOES)return;
- const plan=kind==="boss"?bossPlan(state.wave):foePlan(state.wave);
+function spawnEnemy(kind=null,wave=state.wave){
+ if(state.foes.length>=MAX_FARM_FOES)return false;
+ const plan=kind==="boss"?bossPlan(wave):foePlan(wave);
  const x=kind==="boss"?W/2:rand(45,W-45),base=ENEMIES[plan.kind];
  state.foes.push({kind:plan.kind,x,y:-65,r:kind==="boss"?plan.r:base.r,home:x,target:kind==="boss"?120:rand(98,205),
   hp:plan.hp,maxHp:plan.hp,speed:plan.speed,age:0,fire:rand(.7,2.4),
-  phase:rand(0,7),points:base.points,id:Math.random(),rage:false});
- if(kind==="boss")notice("👑 BOSS WAVE "+state.wave+" · MÁU "+plan.hp);
+  phase:rand(0,7),points:base.points,id:Math.random(),rage:false,wave:kind==="boss"?wave:null});
+ if(kind==="boss")notice("👑 BOSS WAVE "+wave+" · MÁU "+plan.hp);
+ return true;
 }
 function destroyHazard(obj){
  const i=state.hazards.indexOf(obj);if(i<0)return;
@@ -326,10 +327,8 @@ function enemyFire(enemy){
  if(state.enemyShots.length>MAX_FARM_BULLETS-14)return;
  const speed=130+Math.min(100,state.wave*2.2);
  if(enemy.kind==="boss"){
-  const bullets=enemy.rage?11:7;
-  for(let i=0;i<bullets;i++){
-   const angle=Math.PI/2+(i-(bullets-1)/2)*(enemy.rage?.15:.20);
-   state.enemyShots.push({x:enemy.x,y:enemy.y+enemy.r,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,r:5,boss:true});
+  for(const angle of bossFiringAngles(enemy.wave||state.wave,enemy.rage,enemy.age)){
+   state.enemyShots.push({x:enemy.x,y:enemy.y+enemy.r,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,r:5,boss:true,wave:enemy.wave});
   }
  }else{
   const dx=state.shipX-enemy.x,dy=state.shipY-enemy.y,d=Math.max(1,Math.hypot(dx,dy));
@@ -342,11 +341,22 @@ function step(dt){
  state.t+=dt;state.invuln=Math.max(0,state.invuln-dt);state.fireWait=Math.max(0,state.fireWait-dt);
  const nextWave=waveAt(state.t,state.kills);
  if(nextWave>state.wave){
+  for(const bossWave of bossWavesBetween(state.wave,nextWave)){
+   if(!state.bossWaves.has(bossWave)){
+    state.bossWaves.add(bossWave);
+    state.pendingBossWaves.push(bossWave);
+   }
+  }
   state.wave=nextWave;
   notice("WAVE "+state.wave+" · QUÁI MẠNH HƠN · XU NHIỀU HƠN");
-  if(isBossWave(state.wave)&&!state.bossWaves.has(state.wave)){
-   state.bossWaves.add(state.wave);spawnEnemy("boss");
+ }
+ // Boss waves are queued, not discarded by fast advancement or a full enemy field.
+ if(state.pendingBossWaves.length&&!state.foes.some(foe=>foe.kind==="boss")){
+  if(state.foes.length>=MAX_FARM_FOES){
+   const ordinary=state.foes.findIndex(foe=>foe.kind!=="boss");
+   if(ordinary>=0)state.foes.splice(ordinary,1);
   }
+  if(spawnEnemy("boss",state.pendingBossWaves[0]))state.pendingBossWaves.shift();
  }
  state.lootWait-=dt;
  if(state.lootWait<=0){
@@ -378,7 +388,7 @@ function step(dt){
   }
   if(foe.y>H+60){state.foes.splice(state.foes.indexOf(foe),1);continue;}
   if(Math.hypot(foe.x-state.shipX,foe.y-state.shipY)<foe.r+14){
-   harm(hurtAmount(state.wave,foe.kind==="boss"));if(foe.kind!=="boss")damageEnemy(foe,999);
+   harm(hurtAmount(foe.wave||state.wave,foe.kind==="boss"));if(foe.kind!=="boss")damageEnemy(foe,999);
   }
  }
  for(const h of [...state.hazards]){
@@ -416,7 +426,7 @@ function step(dt){
    state.enemyShots.splice(state.enemyShots.indexOf(e),1);continue;
   }
   if(Math.hypot(e.x-state.shipX,e.y-state.shipY)<17+e.r){
-   state.enemyShots.splice(state.enemyShots.indexOf(e),1);harm(hurtAmount(state.wave,e.boss));
+   state.enemyShots.splice(state.enemyShots.indexOf(e),1);harm(hurtAmount(e.wave||state.wave,e.boss));
   }
  }
  for(const drop of [...state.drops]){

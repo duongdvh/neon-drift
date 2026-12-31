@@ -40,3 +40,9 @@ python -m unittest discover -s tests -p 'test_*.py' -v
 CI còn chạy Chromium ở 1440, 800, 390 và 320 px, kiểm tra mua/trang bị, lưu dữ liệu qua tải lại và đồng bộ với campaign.
 
 **Lưu ý:** HA chỉ là tiền ảo lưu cục bộ trong trình duyệt, không đồng bộ giữa các máy hoặc có giá trị tiền thật. Xóa dữ liệu trình duyệt có thể làm mất xu và tiến độ.
+
+## Bản vá 7.1 — Boss vô tận chính xác
+
+- Khi số quái hạ tăng nhanh làm nhảy nhiều wave, các mốc boss 5/10/15/... được đưa vào hàng đợi, không bỏ sót boss kể cả lúc bản đồ đầy quái.
+- Boss wave 5 dùng chùm đạn hình quạt; từ wave 10 bắn hình chữ thập, từ wave 15 bắn xoáy tròn. Khi boss cuồng nộ, số đạn tăng. HP của boss tiếp tục tăng theo wave.
+- Tích hợp kiểm thử quy tắc tiến trình và mẫu đạn vào `node tests/farm-rules.mjs`.
