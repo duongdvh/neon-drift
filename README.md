@@ -7,9 +7,9 @@
 <p align="center"><img src="docs/images/overview.svg" alt="Sơ đồ minh họa các tính năng game Neon Drift" width="880"></p>
 <p align="center"><sub>Minh họa tổng quan tính năng, không phải ảnh chụp gameplay. Giao diện thực tế nằm trong game.</sub></p>
 
-## 🚀 Galactic Assault 5.0 · Bắn súng và 18 màn chơi
+## 🚀 Galactic Assault 6.0 · Bắn súng và 18 màn chơi
 
-**Mới:** [Chiến dịch bắn phi thuyền 18 màn / 6 thiên hà / 6 boss](README_CAMPAIGN.md) · [English](README_CAMPAIGN.en.md). Có 7 loại địch, 6 vật phẩm, nâng cấp tàu, nút điều khiển di động, bắn tự động và NOVA. Multiplayer nay có đạn/địch/boss được server tính toán. Mở **`/campaign.html`** để chơi riêng hoặc **`/multiplayer.html`** để bắn cùng bạn bè.
+**Mới:** 3 kiểu đạn LASER/TRIPLE/THUNDER sét, 7 cấp súng, vòng an toàn 5 giây, bắn được mọi vật rơi và boss cuồng nộ. [Chiến dịch bắn phi thuyền 18 màn / 6 thiên hà / 6 boss](README_CAMPAIGN.md) · [English](README_CAMPAIGN.en.md). Có 7 loại địch, 6 vật phẩm, nâng cấp tàu, nút điều khiển di động, bắn tự động và NOVA. Multiplayer nay có đạn/địch/boss được server tính toán. Mở **`/campaign.html`** để chơi riêng hoặc **`/multiplayer.html`** để bắn cùng bạn bè.
 
 ## 🌐 Multiplayer Online 5.0
 

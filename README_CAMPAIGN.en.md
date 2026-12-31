@@ -1,8 +1,26 @@
-# NEON DRIFT — Galactic Assault 5.0
+# NEON DRIFT — Galactic Assault 6.0
 
 <p align="right"><a href="./README_CAMPAIGN.md">🇻🇳 Vietnamese</a> · <a href="./README_CAMPAIGN.en.md">🇬🇧 English</a></p>
 
 **An original browser arcade space shooter** with classic formation-shooter gameplay inspiration, original geometric Canvas assets and no third-party copyrighted game sprites.
+
+## 🔫 Armory 6.0 — all falling objects are shootable
+
+Campaign and multiplayer now support firing at **enemies, bosses, meteors, crystals, supply crates, dropped powerups, and hostile projectiles**. Shooting collectibles applies their benefits without requiring a ship collision; friendly bullets can intercept hostile shots. Lightning chains between eligible targets.
+
+| Weapon / mechanic | Behavior |
+|---|---|
+| **LASER** | Single straight beam with focused damage. |
+| **TRIPLE** | Three diverging laser lanes to clear larger formations. |
+| **THUNDER** | Auto-targeting lightning with jumps to nearby enemies, collectibles and enemy shots. |
+| **7 weapon tiers** | Earn upgrades through kills / Weapon Up chips, or start stronger through permanent cannon upgrades in solo campaign. |
+| **Safety ring** | Activated by R or the touch button; protects for **5 seconds** with a **25-second cooldown from activation**. |
+| **Boss rage** | Six campaign bosses on stages 3, 6, 9, 12, 15, 18 gain a stronger low-health phase; multiplayer bosses fire denser patterns when wounded. |
+| **Additional drops** | Destructible meteors, crystals, prize crates, weapon chips and safety-ring items. |
+
+Desktop: keys **1/2/3** switch weapons, **R** activates the ring, **Space** fires, **B** uses NOVA solo (**N** in multiplayer). On Android, use the weapon selector, drag steering, FIRE/auto-fire, RING and NOVA touch controls.
+
+In multiplayer, the Python server authoritatively simulates projectile impacts, collectible effects, lightning damage, upgrades and safety-ring timing. The browser cannot assign hits, loot or score.
 
 ## What's new
 
