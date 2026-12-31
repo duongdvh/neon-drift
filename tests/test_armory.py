@@ -48,6 +48,7 @@ class ArmoryTests(unittest.TestCase):
                "rapid","nova","revive","ring"]
         b.lives=0
         for idx,kind in enumerate(kinds):
+            room.entities.clear()  # ignore random meteor loot, isolate each falling type
             room.next_id+=1
             entity={"id":room.next_id,"type":kind,"x":a.x,"y":a.y-80,
                     "r":13,"speed":0}
