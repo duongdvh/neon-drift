@@ -315,6 +315,8 @@ def advance_shooter(room, dt):
             room.foes.remove(enemy)
 
     for shot in list(room.shots):
+        if shot not in room.shots:
+            continue
         shot["x"] += shot["vx"] * dt
         shot["y"] += shot["vy"] * dt
         if shot["y"] < -30 or shot["y"] > 690 or shot["x"] < -30 or shot["x"] > 670:
