@@ -197,15 +197,56 @@ def _collides(x, y, r, xx, yy, rr):
 
 
 def _fire_player(room, pilot):
-    # Laser cap is enforced by the server. Never accept client bullet coordinates.
-    damage = 1 + (pilot.weapon_level - 1) // 2 + (1 if pilot.overdrive_until > room.elapsed else 0)
-    spread = pilot.weapon_level >= 3
-    for vx in ([-105, 0, 105] if spread else [0]):
-        if len(room.shots) >= MAX_SHOTS:
-            break
-        room.shots.append({"side": "ally", "owner": pilot.id, "x": pilot.x, "y": pilot.y - 22,
-                           "vx": vx, "vy": -495, "r": 4., "damage": damage})
-    pilot.shoot_cooldown = .15 if pilot.rapid_until > room.elapsed else .27
+    """Server creates all bullets; client may only toggle firing or switch mode."""
+    mode = pilot.weapon_mode if pilot.weapon_mode in WEAPON_MODES else "laser"
+    level = max(1, min(MAX_WEAPON_LEVEL, pilot.weapon_level))
+    boosted = pilot.overdrive_until > room.elapsed
+    damage = (2 + (level - 1) // 2 if mode == "lightning" else
+              1 + (level - 1) // 3 if mode == "triple" else
+              1 + (level - 1) // 2) + int(boosted)
+    if mode == "lightning":
+        origin = (pilot.x, pilot.y - 22)
+        candidates = (
+            [("foe", foe) for foe in room.foes]
+            + [("falling", item) for item in room.entities]
+            + [("bullet", shot) for shot in room.shots if shot["side"] == "foe"]
+        )
+        for chain in range(1 + level // 3):
+            nearest, distance = None, (540 if chain == 0 else 195)
+            for item in candidates:
+                target = item[1]
+                d = math.hypot(origin[0] - target["x"], origin[1] - target["y"])
+                if d < distance:
+                    nearest, distance = item, d
+            if nearest is None:
+                break
+            candidates.remove(nearest)
+            kind, target = nearest
+            room.beams.append({"x": origin[0], "y": origin[1],
+                               "tx": target["x"], "ty": target["y"], "life": .19,
+                               "owner": pilot.id})
+            if kind == "foe" and target in room.foes:
+                target["hp"] -= damage + 1
+                if target["hp"] <= 0:
+                    destroy_foe(room, target, pilot)
+            elif kind == "falling" and target in room.entities:
+                collect_falling(room, pilot, target)
+            elif kind == "bullet" and target in room.shots:
+                room.shots.remove(target)
+            origin = (target["x"], target["y"])
+        pilot.shoot_cooldown = max(.24, .62 - (level - 1) * .035)
+    else:
+        for vx in ([-160, 0, 160] if mode == "triple" else [0]):
+            if len(room.shots) >= MAX_SHOTS:
+                break
+            room.shots.append({"side": "ally", "owner": pilot.id, "mode": mode,
+                               "x": pilot.x, "y": pilot.y - 22,
+                               "vx": vx, "vy": -(495 + level * 12),
+                               "r": 4.5, "damage": damage})
+        pilot.shoot_cooldown = max(.09, (.29 if mode == "triple" else .23)
+                                   - (level - 1) * .012)
+    if pilot.rapid_until > room.elapsed:
+        pilot.shoot_cooldown = max(.07, pilot.shoot_cooldown * .58)
 
 
 def _fire_enemy(room, enemy):
@@ -214,8 +255,9 @@ def _fire_enemy(room, enemy):
     kind = enemy["kind"]
     speed = 150 + min(120, room.elapsed * 1.5)
     if kind == "boss":
-        for i in range(-3, 4):
-            angle = math.pi/2 + i * .19
+        for i in range(-5 if enemy["hp"] < enemy["maxhp"] * .5 else -3,
+                       6 if enemy["hp"] < enemy["maxhp"] * .5 else 4):
+            angle = math.pi/2 + i * (.14 if enemy["hp"] < enemy["maxhp"] * .5 else .19)
             room.shots.append({"side": "foe", "x": enemy["x"], "y": enemy["y"] + enemy["r"],
                                "vx": math.cos(angle) * speed, "vy": math.sin(angle) * speed, "r": 5.})
     else:
