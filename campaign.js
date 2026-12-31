@@ -422,7 +422,11 @@ function drawShip(x,y,inv=0){
  ctx.beginPath();ctx.moveTo(0,-23);ctx.lineTo(17,17);ctx.lineTo(5,11);ctx.lineTo(0,15);ctx.lineTo(-5,11);ctx.lineTo(-17,17);ctx.closePath();ctx.fill();
  ctx.fillStyle="#a996ff";ctx.fillRect(-6,3,12,10);
  if(!reduced){ctx.fillStyle="#ffa95b";ctx.beginPath();ctx.moveTo(-5,15);ctx.lineTo(0,27+Math.sin(state.t*23)*5);ctx.lineTo(5,15);ctx.fill();}
- if(state.player.shield>0){ctx.strokeStyle="#cc9cff";ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,29,0,Math.PI*2);ctx.stroke();}
+ if(state.player.shield>0||state.ringActive>0){
+  ctx.strokeStyle=state.ringActive>0?"#9bc8ff":"#cc9cff";ctx.lineWidth=state.ringActive>0?4:2;
+  ctx.shadowColor=ctx.strokeStyle;ctx.shadowBlur=reduced?0:18;
+  ctx.beginPath();ctx.arc(0,0,state.ringActive>0?38+Math.sin(state.t*5)*2:29,0,Math.PI*2);ctx.stroke();
+ }
  ctx.restore();
 }
 function drawEnemy(e){
@@ -455,13 +459,37 @@ function render(dt){
  ctx.strokeStyle=world.color+"23";ctx.lineWidth=.8;
  for(let col=-6;col<=6;col++){ctx.beginPath();ctx.moveTo(210+col*8,120);ctx.lineTo(210+col*100,H);ctx.stroke();}
  for(let y=H-90;y>100;y-=95){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+ for(const hazard of state.hazards){
+  ctx.save();ctx.translate(hazard.x,hazard.y);ctx.rotate(hazard.angle);
+  const color=hazard.kind==="crystal"?"#88ffe7":hazard.kind==="crate"?"#ffd08b":"#a9adcb";
+  ctx.fillStyle=hazard.kind==="rock"?"#585c7f":color;ctx.strokeStyle=color;ctx.lineWidth=2;
+  ctx.shadowColor=color;ctx.shadowBlur=reduced?0:12;ctx.beginPath();
+  const sides=hazard.kind==="crystal"?4:hazard.kind==="crate"?4:8;
+  for(let i=0;i<sides;i++){const a=i*2*Math.PI/sides,rr=hazard.r*(hazard.kind==="rock"?1+.12*Math.sin(i*4):1);
+   i?ctx.lineTo(Math.cos(a)*rr,Math.sin(a)*rr):ctx.moveTo(Math.cos(a)*rr,Math.sin(a)*rr);}
+  ctx.closePath();ctx.fill();ctx.stroke();
+  if(hazard.kind==="crate"){ctx.rotate(-hazard.angle);ctx.textAlign="center";ctx.fillStyle="#192039";ctx.font="bold 16px sans-serif";ctx.fillText("?",0,5);}
+  ctx.restore();
+ }
  for(const d of state.drops){
   ctx.save();ctx.translate(d.x,d.y);ctx.rotate(state.t*1.1);ctx.shadowBlur=reduced?0:16;ctx.shadowColor=POWERUPS[d.kind].color;
   ctx.fillStyle=POWERUPS[d.kind].color;ctx.beginPath();for(let i=0;i<6;i++){let a=i*Math.PI/3;i?ctx.lineTo(Math.cos(a)*d.r,Math.sin(a)*d.r):ctx.moveTo(Math.cos(a)*d.r,Math.sin(a)*d.r);}ctx.closePath();ctx.fill();
   ctx.fillStyle="#111c2c";ctx.rotate(-state.t*1.1);ctx.textAlign="center";ctx.textBaseline="middle";ctx.font="bold 11px sans-serif";ctx.fillText(POWERUPS[d.kind].icon,0,1);ctx.restore();
  }
  for(const e of state.enemies)drawEnemy(e);
- for(const s of state.bullets){ctx.fillStyle="#8ffff0";ctx.shadowColor="#8ffff0";ctx.shadowBlur=reduced?0:9;ctx.fillRect(s.x-2,s.y-11,4,15);}
+ for(const s of state.bullets){
+  ctx.fillStyle=s.mode==="triple"?"#ffe8a2":"#8ffff0";ctx.shadowColor=ctx.fillStyle;ctx.shadowBlur=reduced?0:9;
+  ctx.save();ctx.translate(s.x,s.y);ctx.rotate(Math.atan2(s.vx,-s.vy));
+  ctx.fillRect(-2,-11,4,state.weaponLevel>=5?19:15);ctx.restore();
+ }
+ for(const beam of state.beams){
+  ctx.save();ctx.globalAlpha=Math.min(1,beam.life*8);ctx.strokeStyle="#af98ff";ctx.lineWidth=2.3;
+  ctx.shadowColor="#e0b2ff";ctx.shadowBlur=reduced?0:17;ctx.beginPath();ctx.moveTo(beam.x,beam.y);
+  const segments=7;
+  for(let i=1;i<segments;i++){const t=i/segments;ctx.lineTo(beam.x+(beam.tx-beam.x)*t+(reduced?0:Math.sin(t*65+state.t*40)*10),beam.y+(beam.ty-beam.y)*t);}
+  ctx.lineTo(beam.tx,beam.ty);ctx.stroke();ctx.restore();
+ }
+ if(state.phase==="playing")state.beams=state.beams.filter(beam=>(beam.life-=dt)>0);
  ctx.shadowBlur=0;
  for(const b of state.hostile){ctx.fillStyle=b.kind==="boss"?"#ff7fae":"#ffa46f";ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,Math.PI*2);ctx.fill();}
  drawShip(state.player.x,state.player.y,state.player.invuln);
@@ -485,6 +513,8 @@ function controls(){
  }
  held("move-left","left");held("move-right","right");held("fire-button","fire");
  $("nova-button").addEventListener("click",bomb);
+ ui.ring.addEventListener("click",activateRing);
+ for(const mode of Object.keys(WEAPONS))$("weapon-"+mode).addEventListener("click",()=>selectWeapon(mode));
  canvas.addEventListener("pointerdown",e=>{
   if(state.phase!=="playing")return;
   canvas.setPointerCapture(e.pointerId);
@@ -502,8 +532,10 @@ function controls(){
  window.addEventListener("keydown",e=>{
   if(["INPUT","TEXTAREA"].includes(document.activeElement?.tagName))return;
   const k=e.key.toLowerCase();
-  if(["arrowleft","arrowright"," ","b"].includes(k))e.preventDefault();
+  if(["arrowleft","arrowright"," ","b","r","1","2","3"].includes(k))e.preventDefault();
   if(k==="b"&&!e.repeat)bomb();
+   if(k==="r"&&!e.repeat)activateRing();
+   if(["1","2","3"].includes(k)&&!e.repeat)selectWeapon(({1:"laser",2:"triple",3:"lightning"})[k]);
   if((k==="p"||k==="escape")&&!e.repeat)pause();
   state.keys.add(k);
  });
@@ -521,7 +553,9 @@ function controls(){
  ui.sound.addEventListener("click",()=>{settings.sound=!settings.sound;ui.sound.setAttribute("aria-pressed",String(settings.sound));ui.sound.textContent=settings.sound?"♫ Âm thanh: BẬT":"♫ Âm thanh: TẮT";writeSettings();if(settings.sound)sound(590,.1);});
  const dialog=$("help-dialog");$("help-button").addEventListener("click",()=>dialog.showModal());$("help-close").addEventListener("click",()=>dialog.close());$("help-done").addEventListener("click",()=>dialog.close());
 }
-controls();selectStage(progress.unlocked);upgradeView();frame=requestAnimationFrame(loop);
+controls();selectStage(progress.unlocked);selectWeapon(settings.weapon);upgradeView();frame=requestAnimationFrame(loop);
 // Read-only snapshot for automated black-box browser QA, never a ranked scoreboard API.
 window.neonCampaignDebug=()=>({phase:state.phase,level:state.level,wave:state.wave,shots:state.shots,kills:state.kills,
- enemyCount:state.enemies.length,bulletCount:state.bullets.length,coins:progress.coins,lives:state.player.lives});
+ enemyCount:state.enemies.length,bulletCount:state.bullets.length,coins:progress.coins,lives:state.player.lives,
+ weapon:state.weapon,weaponLevel:state.weaponLevel,ringActive:state.ringActive,ringCooldown:state.ringCooldown,
+ hazardCount:state.hazards.length,fallingDestroyed:state.fallenHits,lightningCount:state.beams.length});
