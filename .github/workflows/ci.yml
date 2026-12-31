@@ -19,11 +19,13 @@ jobs:
         with:
           node-version: '22'
       - name: Validate JavaScript syntax
-        run: node --check game.js && node --check multiplayer.js && node --check campaign.js && node --check shooter-core.mjs && node --check tests/browser-check.mjs && node --check tests/multiplayer-browser.mjs && node --check tests/campaign-browser.mjs && node --check tests/campaign-rules.mjs
+        run: node --check game.js && node --check multiplayer.js && node --check campaign.js && node --check shooter-core.mjs && node --check farm.js && node --check farm-core.mjs && node --check hangar-core.mjs && node --check tests/browser-check.mjs && node --check tests/multiplayer-browser.mjs && node --check tests/campaign-browser.mjs && node --check tests/campaign-rules.mjs && node --check tests/farm-rules.mjs && node --check tests/farm-browser.mjs
       - name: Install backend dependencies
         run: pip install -r requirements.txt
       - name: Campaign rules, all 18 stages and boss data
         run: node tests/campaign-rules.mjs
+      - name: HA economy, migration, ship catalog and infinite boss rules
+        run: node tests/farm-rules.mjs
       - name: Python API and score tests
         run: python -m unittest discover -s tests -p 'test_*.py' -v
       - name: Validate container packaging
@@ -44,12 +46,14 @@ jobs:
         run: node tests/browser-check.mjs
       - name: Shooter campaign mobile + desktop browser smoke
         run: node tests/campaign-browser.mjs
+      - name: HA farm mobile, hangar purchase and campaign sync browser smoke
+        run: node tests/farm-browser.mjs
       - name: Multiplayer two-client browser smoke across four viewports
         run: node tests/multiplayer-browser.mjs
       - name: Capture desktop screenshot
         if: success()
         run: |
-          node -e 'const {chromium}=require("playwright");(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:1440,height:900}});await p.goto("http://127.0.0.1:8000");await p.screenshot({path:"neon-drift-v2.png",fullPage:true});await p.goto("http://127.0.0.1:8000/multiplayer.html");await p.screenshot({path:"neon-drift-online.png",fullPage:true});await p.goto("http://127.0.0.1:8000/campaign.html");await p.screenshot({path:"neon-drift-campaign.png",fullPage:true});await b.close()})()'
+          node -e 'const {chromium}=require("playwright");(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:1440,height:900}});await p.goto("http://127.0.0.1:8000");await p.screenshot({path:"neon-drift-v2.png",fullPage:true});await p.goto("http://127.0.0.1:8000/multiplayer.html");await p.screenshot({path:"neon-drift-online.png",fullPage:true});await p.goto("http://127.0.0.1:8000/campaign.html");await p.screenshot({path:"neon-drift-campaign.png",fullPage:true});await p.goto("http://127.0.0.1:8000/farm.html");await p.screenshot({path:"neon-drift-ha-farm.png",fullPage:true});await b.close()})()'
       - uses: actions/upload-artifact@v4
         if: success()
         with:
@@ -58,3 +62,4 @@ jobs:
             neon-drift-v2.png
             neon-drift-online.png
             neon-drift-campaign.png
+            neon-drift-ha-farm.png
